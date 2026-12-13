@@ -1,0 +1,66 @@
+openapi: 3.0.3
+info:
+  title: DevPulse Orders API
+  version: 1.0.0
+paths:
+  /orders:
+    get:
+      operationId: listOrders
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderItem'
+    post:
+      operationId: createOrder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateOrderRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderItem'
+  /orders/legacy:
+    get:
+      operationId: getLegacyOrders
+      responses:
+        '200':
+          description: Legacy list
+components:
+  schemas:
+    CreateOrderRequest:
+      type: object
+      required:
+        - sku
+      properties:
+        sku:
+          type: string
+        channel:
+          type: string
+          enum: [web, mobile, api]
+    OrderItem:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          type: string
+        status:
+          type: string
+          enum: [pending, paid]
+        legacy_note:
+          type: string

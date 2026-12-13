@@ -1,0 +1,10 @@
+# DevPulse Developer Platform
+> Privacy-first API governance, security headers grading, and zero-install MCP tooling for VS Code, Cursor, and Windsurf.
+
+## Documentation
+- [Quickstart Guide](https://example.com/docs/quickstart): Install the VSIX in VS Code, Cursor, or Windsurf.
+- [OpenAPI Breaking-Change Rules](https://example.com/docs/openapi): Understand local schema diffing and diagnostics.
+- [MCP Server Catalog](https://example.com/docs/mcp): Connect 24 Apify Hosted & uvx stdio MCP servers.
+
+## Policies
+- [Security Headers Policy](https://example.com/security): A+ CSP and HSTS baseline templates.

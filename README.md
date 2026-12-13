@@ -1,0 +1,48 @@
+# DevPulse MCP, OpenAPI Diff & AI-Ready Workspace Guardian
+
+**Zero-dependency VS Code, Cursor & Windsurf Extension + Gumroad Pro Kit (`$29` Solo Dev / `$59` Team Commercial).**
+
+Keep your API contracts safe, your HTTP security headers at `A+`, your `llms.txt` / `robots.txt` AI-search ready, your repo free of hardcoded secrets, and your IDE pre-wired with **22+ DevPulse Apify & `uvx` MCP servers** — **100% locally** with zero `node_modules` and zero outbound telemetry.
+
+---
+
+## Core Capabilities Inside Your IDE
+
+1. **Instant MCP Config Generator (`.vscode/mcp.json`, Cursor, Claude Desktop, Windsurf)**
+   - Run **`DevPulse: Generate MCP Config`** (`devpulse.generateMcpConfig`).
+   - Choose target (`VS Code`, `Cursor`, `Claude Desktop`, `Windsurf`, or all 4) and preset (`Core 22 Apify/uvx Servers`, `All 24 Servers`, `9 Zero-Install uvx Stdio Servers`, `DevTools & DevSecOps`, `Regulatory & Compliance`, `Market & Research`).
+   - Uses secure placeholders (`${input:apify-token}`, `${env:APIFY_TOKEN}`, `<YOUR_APIFY_TOKEN>`) — never commits plaintext credentials.
+
+2. **OpenAPI 3.x / Swagger 2.0 Breaking-Change & Schema Diff Audit**
+   - Run **`DevPulse: Audit OpenAPI 3.x Breaking Changes & Schema Diff`** (`devpulse.auditOpenApiDiff`).
+   - Resolves local `$ref` pointers and `allOf` schemas across JSON & YAML specs.
+   - Outputs line-mapped **VS Code Diagnostics** in the Problems panel and a structured **Markdown Migration Report** covering removed endpoints, newly required parameters/properties, request enum narrowing, type flips, and response enum expansions.
+
+3. **CSP & Security Headers (`_headers` / `vercel.json`) `A+`–`F` Grader**
+   - Grades Cloudflare/Netlify `_headers`, `vercel.json`, and `headers.txt` across 7 security header categories (`Content-Security-Policy`, `Strict-Transport-Security`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `COOP/CORP`).
+   - Flags `'unsafe-inline'`, `'unsafe-eval'`, wildcard `*`, and missing HSTS directly on the offending line.
+
+4. **AI-Readiness (`llms.txt` & `robots.txt`) + Secret-Leak Scanner**
+   - Validates `llms.txt` (`# H1`, `> summary`, `## sections`, Markdown links) and checks `robots.txt` across 14 AI search & training crawlers (`OAI-SearchBot`, `PerplexityBot`, `Claude-SearchBot`, `GPTBot`, `ClaudeBot`, etc.).
+   - Scans workspace files locally for embedded private keys, AWS/GitHub/OpenAI/Stripe/Google/Apify/Slack tokens.
+
+5. **Gumroad Pro Kit (`$29` Solo Dev / `$59` Team Commercial)**
+   - Live Pro Checkout & License Portal: [https://havsoul.gumroad.com/l/devpulse-mcp-openapi-guardian-pro](https://havsoul.gumroad.com/l/devpulse-mcp-openapi-guardian-pro) (also runnable via **`DevPulse: Upgrade to Pro`** inside the IDE).
+   - Offline FNV-1a license verification (`DEVP-PRO-XXXX-XXXX-CCCC`).
+   - Unlocks **White-Label HTML & Markdown Guardian Briefings**, **SARIF 2.1.0** export for GitHub Code Scanning, **CI/CD GitHub Actions workflow templates**, and custom `{{token}}` release-note templates.
+
+---
+
+## Quick Start
+
+- **Source Repository & Releases**: [https://github.com/allengoldon/devpulse-mcp-openapi-vscode-extension](https://github.com/allengoldon/devpulse-mcp-openapi-vscode-extension)
+
+```bash
+# Install the local VSIX in VS Code, Cursor, or Windsurf
+code --install-extension dist/devpulse-mcp-openapi-guardian-0.1.0.vsix
+# or in Cursor / Windsurf:
+cursor --install-extension dist/devpulse-mcp-openapi-guardian-0.1.0.vsix
+windsurf --install-extension dist/devpulse-mcp-openapi-guardian-0.1.0.vsix
+```
+
+Then open the **DevPulse Guardian** Activity Bar view or press `Cmd/Ctrl+Shift+P` and run **`DevPulse: Run Full Workspace Guardian Audit`**.

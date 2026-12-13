@@ -1,0 +1,9 @@
+.local_keys/
+.vscode-test/
+*.vsix
+*.zip
+__pycache__/
+.pytest_cache/
+node_modules/
+dist/
+.DS_Store

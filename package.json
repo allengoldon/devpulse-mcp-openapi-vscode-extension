@@ -1,0 +1,214 @@
+{
+  "name": "devpulse-mcp-openapi-guardian",
+  "displayName": "DevPulse MCP, OpenAPI Diff & AI-Ready Guardian",
+  "description": "Zero-dependency VS Code, Cursor & Windsurf Guardian: 1-click .vscode/mcp.json & Cursor/Claude configs (24 Apify/uvx MCP servers), OpenAPI 3.x breaking-change diff diagnostics, _headers/vercel.json CSP A+-F grading, llms.txt/robots.txt AI-readiness & secret-leak scanner.",
+  "version": "0.1.0",
+  "publisher": "devpulse-labs",
+  "license": "MIT",
+  "icon": "assets/icon.png",
+  "homepage": "https://github.com/allengoldon/devpulse-mcp-openapi-vscode-extension",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/allengoldon/devpulse-mcp-openapi-vscode-extension"
+  },
+  "bugs": {
+    "url": "https://github.com/allengoldon/devpulse-mcp-openapi-vscode-extension/issues"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Linters",
+    "Programming Languages",
+    "Testing",
+    "Other"
+  ],
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "openapi",
+    "breaking-change",
+    "csp",
+    "security-headers",
+    "llms-txt",
+    "robots-txt",
+    "cursor",
+    "windsurf",
+    "secret-scanner"
+  ],
+  "activationEvents": [
+    "onCommand:devpulse.generateMcpConfig",
+    "onCommand:devpulse.auditOpenApiDiff",
+    "onCommand:devpulse.auditWorkspaceSecurity",
+    "onCommand:devpulse.runFullGuardianScan",
+    "onCommand:devpulse.activateProLicense",
+    "onCommand:devpulse.exportProBriefing",
+    "onCommand:devpulse.upgradeToPro",
+    "workspaceContains:**/openapi*.json",
+    "workspaceContains:**/openapi*.yaml",
+    "workspaceContains:**/openapi*.yml",
+    "workspaceContains:**/_headers",
+    "workspaceContains:**/vercel.json",
+    "workspaceContains:**/llms.txt",
+    "workspaceContains:**/robots.txt"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "devpulse.generateMcpConfig",
+        "title": "Generate MCP Config (.vscode/mcp.json, Cursor, Claude, Windsurf)",
+        "category": "DevPulse",
+        "icon": "$(plug)"
+      },
+      {
+        "command": "devpulse.auditOpenApiDiff",
+        "title": "Audit OpenAPI 3.x Breaking Changes & Schema Diff",
+        "category": "DevPulse",
+        "icon": "$(diff)"
+      },
+      {
+        "command": "devpulse.auditWorkspaceSecurity",
+        "title": "Grade CSP Headers (A+-F), llms.txt & Secret Leaks",
+        "category": "DevPulse",
+        "icon": "$(shield)"
+      },
+      {
+        "command": "devpulse.runFullGuardianScan",
+        "title": "Run Full Workspace Guardian Audit",
+        "category": "DevPulse",
+        "icon": "$(checklist)"
+      },
+      {
+        "command": "devpulse.activateProLicense",
+        "title": "Activate / Verify Gumroad Pro License",
+        "category": "DevPulse",
+        "icon": "$(key)"
+      },
+      {
+        "command": "devpulse.exportProBriefing",
+        "title": "Export White-Label Guardian Report & SARIF (Pro)",
+        "category": "DevPulse",
+        "icon": "$(export)"
+      },
+      {
+        "command": "devpulse.upgradeToPro",
+        "title": "Upgrade to Pro ($29 Solo / $59 Team)",
+        "category": "DevPulse",
+        "icon": "$(rocket)"
+      }
+    ],
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "devpulse-guardian",
+          "title": "DevPulse Guardian",
+          "icon": "assets/sidebar-icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "devpulse-guardian": [
+        {
+          "id": "devpulse.guardianSummary",
+          "name": "Workspace Guardian"
+        },
+        {
+          "id": "devpulse.mcpCatalog",
+          "name": "Apify & uvx MCP Servers"
+        }
+      ]
+    },
+    "menus": {
+      "view/title": [
+        {
+          "command": "devpulse.runFullGuardianScan",
+          "when": "view == devpulse.guardianSummary",
+          "group": "navigation"
+        },
+        {
+          "command": "devpulse.exportProBriefing",
+          "when": "view == devpulse.guardianSummary",
+          "group": "navigation"
+        },
+        {
+          "command": "devpulse.upgradeToPro",
+          "when": "view == devpulse.guardianSummary",
+          "group": "navigation"
+        },
+        {
+          "command": "devpulse.generateMcpConfig",
+          "when": "view == devpulse.mcpCatalog",
+          "group": "navigation"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "devpulse.auditOpenApiDiff",
+          "when": "resourceFilename =~ /.*(openapi|swagger).*\\.(json|ya?ml)$/i",
+          "group": "7_modification"
+        },
+        {
+          "command": "devpulse.auditWorkspaceSecurity",
+          "when": "resourceFilename =~ /^(_headers|vercel\\.json|llms\\.txt|robots\\.txt)$/i",
+          "group": "7_modification"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "devpulse.auditOpenApiDiff",
+          "when": "resourceFilename =~ /.*(openapi|swagger).*\\.(json|ya?ml)$/i",
+          "group": "navigation"
+        },
+        {
+          "command": "devpulse.auditWorkspaceSecurity",
+          "when": "resourceFilename =~ /^(_headers|vercel\\.json|llms\\.txt|robots\\.txt)$/i",
+          "group": "navigation"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "DevPulse Guardian",
+      "properties": {
+        "devpulse.apifyTokenEnvVar": {
+          "type": "string",
+          "default": "APIFY_TOKEN",
+          "description": "Environment variable name referenced in generated MCP configs (never commits plaintext tokens)."
+        },
+        "devpulse.mcpTransportMode": {
+          "type": "string",
+          "default": "both",
+          "enum": [
+            "both",
+            "hosted_http",
+            "uvx_stdio"
+          ],
+          "description": "Preferred MCP transport mode when generating IDE/AI client configs."
+        },
+        "devpulse.minHeaderGrade": {
+          "type": "string",
+          "default": "B",
+          "enum": [
+            "A+",
+            "A",
+            "B",
+            "C",
+            "D",
+            "F"
+          ],
+          "description": "Minimum acceptable CSP/Security Headers grade for workspace guardian checks."
+        },
+        "devpulse.proLicenseKey": {
+          "type": "string",
+          "default": "",
+          "description": "Offline Gumroad Pro License key (DEVP-PRO-XXXX-XXXX-CCCC) for White-Label briefings and SARIF export."
+        },
+        "devpulse.agencyName": {
+          "type": "string",
+          "default": "",
+          "description": "Optional team or agency name displayed in exported White-Label Guardian briefings."
+        }
+      }
+    }
+  }
+}
