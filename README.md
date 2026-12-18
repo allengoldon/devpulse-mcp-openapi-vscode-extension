@@ -2,6 +2,11 @@
 
 **Zero-dependency VS Code, Cursor & Windsurf Extension + Gumroad Pro Kit (`$29` Solo Dev / `$59` Team Commercial).**
 
+> **Instant Download, Live Report Previews & Companion CI/CD Gate:**
+> - **Upgrade to Pro (`$29` Solo / `$59` Team):** [DevPulse Workspace Guardian Pro (Gumroad)](https://havsoul.gumroad.com/l/devpulse-mcp-openapi-guardian-pro) · [**Save 60%+ with All-Access Bundle (`$99/$149`)**](https://havsoul.gumroad.com/l/devpulse-all-access-bundle)
+> - **Preview Live Printable White-Label Deliverables (`Cmd/Ctrl+P` → PDF):** [DevSecOps & SOC 2 Dossier](https://allengoldon.github.io/previews/devsecops-compliance-dossier.html) · [AI GEO Agency Report](https://allengoldon.github.io/previews/ai-geo-agency-audit-report.html) · [AI FinOps CFO Dossier](https://allengoldon.github.io/previews/ai-finops-cfo-sla-dossier.html)
+> - **Enforce in GitHub Pull Requests:** [DevPulse AI-Ready PR Gate (GitHub Marketplace)](https://github.com/marketplace/actions/devpulse-ai-ready-pr-gate) · [All 23 Live Apify Cloud MCPs](https://apify.com/devpulse_labs)
+
 Keep your API contracts safe, your HTTP security headers at `A+`, your `llms.txt` / `robots.txt` AI-search ready, your repo free of hardcoded secrets, and your IDE pre-wired with **22+ DevPulse Apify & `uvx` MCP servers** — **100% locally** with zero `node_modules` and zero outbound telemetry.
 
 ---
