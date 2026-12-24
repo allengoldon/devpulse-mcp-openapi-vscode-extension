@@ -1,8 +1,8 @@
 {
   "name": "devpulse-mcp-openapi-guardian",
   "displayName": "DevPulse MCP, OpenAPI Diff & AI-Ready Guardian",
-  "description": "Zero-dependency VS Code, Cursor & Windsurf Guardian: 1-click .vscode/mcp.json & Cursor/Claude configs (24 Apify/uvx MCP servers), OpenAPI 3.x breaking-change diff diagnostics, _headers/vercel.json CSP A+-F grading, llms.txt/robots.txt AI-readiness & secret-leak scanner.",
-  "version": "0.1.0",
+  "description": "Zero-dependency VS Code, Cursor & Windsurf Guardian: 1-click .vscode/mcp.json & Cursor/Claude configs (23 live Apify Hosted + 11 uvx MCPs), OpenAPI 3.x breaking-change diff, Dockerfile supply-chain audit, CSP A+-F grading, llms.txt/robots.txt AI-readiness & SARIF 2.1.0 export.",
+  "version": "0.2.0",
   "publisher": "devpulse-labs",
   "license": "MIT",
   "icon": "assets/icon.png",
@@ -34,7 +34,11 @@
     "robots-txt",
     "cursor",
     "windsurf",
-    "secret-scanner"
+    "secret-scanner",
+    "dockerfile",
+    "sarif",
+    "devsecops",
+    "container-security"
   ],
   "activationEvents": [
     "onCommand:devpulse.generateMcpConfig",
@@ -50,7 +54,9 @@
     "workspaceContains:**/_headers",
     "workspaceContains:**/vercel.json",
     "workspaceContains:**/llms.txt",
-    "workspaceContains:**/robots.txt"
+    "workspaceContains:**/robots.txt",
+    "workspaceContains:**/Dockerfile*",
+    "workspaceContains:**/*.dockerfile"
   ],
   "main": "./extension.js",
   "contributes": {
@@ -69,7 +75,7 @@
       },
       {
         "command": "devpulse.auditWorkspaceSecurity",
-        "title": "Grade CSP Headers (A+-F), llms.txt & Secret Leaks",
+        "title": "Grade CSP Headers (A+-F), Dockerfiles, llms.txt & Secret Leaks",
         "category": "DevPulse",
         "icon": "$(shield)"
       },
@@ -150,7 +156,7 @@
         },
         {
           "command": "devpulse.auditWorkspaceSecurity",
-          "when": "resourceFilename =~ /^(_headers|vercel\\.json|llms\\.txt|robots\\.txt)$/i",
+          "when": "resourceFilename =~ /^(_headers|vercel\\.json|llms\\.txt|robots\\.txt|Dockerfile(\\..+)?|.*\\.dockerfile)$/i",
           "group": "7_modification"
         }
       ],
@@ -162,7 +168,7 @@
         },
         {
           "command": "devpulse.auditWorkspaceSecurity",
-          "when": "resourceFilename =~ /^(_headers|vercel\\.json|llms\\.txt|robots\\.txt)$/i",
+          "when": "resourceFilename =~ /^(_headers|vercel\\.json|llms\\.txt|robots\\.txt|Dockerfile(\\..+)?|.*\\.dockerfile)$/i",
           "group": "navigation"
         }
       ]

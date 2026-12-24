@@ -333,11 +333,19 @@
     var cur24 = A.generateMcpConfig({ target: "cursor", preset: "all-24", mode: "both" });
     assertEqual(cur24.serverCount, 24, "all-24 preset generates all 24 servers");
     assert(cur24.config.mcpServers["federal-register-rulemaking-radar-mcp-uvx"].command === "uvx", "uvx stdio entry generated");
+    assert(cur24.config.mcpServers["container-image-osv-dockerhub-radar-mcp-uvx"].command === "uvx", "container OSV uvx entry generated");
+    assert(cur24.config.mcpServers["rdap-asn-bgp-whois-radar-mcp-uvx"].command === "uvx", "RDAP ASN/BGP uvx entry generated");
     assert(cur24.jsonText.indexOf("${env:APIFY_TOKEN}") !== -1, "cursor uses env var placeholder");
 
-    var uvx9 = A.generateMcpConfig({ target: "claude", preset: "uvx-9", mode: "uvx_stdio" });
-    assertEqual(uvx9.serverCount, 9, "uvx-9 preset generates 9 uvx servers");
-    assertEqual(uvx9.config.mcpServers["sec-edgar-13f-8k-radar-mcp"].command, "uvx", "claude uvx command present");
+    var live23 = A.generateMcpConfig({ target: "vscode", preset: "live-23", mode: "hosted_http" });
+    assertEqual(live23.serverCount, 23, "live-23 preset generates all 23 live Apify Hosted MCPs");
+    assert(live23.config.servers["container-image-osv-dockerhub-radar-mcp"].url.indexOf("container-image-osv-dockerhub-radar-mcp") !== -1, "container OSV hosted URL present");
+    assert(live23.config.servers["rdap-asn-bgp-whois-radar-mcp"].url.indexOf("rdap-asn-bgp-whois-radar-mcp") !== -1, "RDAP hosted URL present");
+
+    var uvx11 = A.generateMcpConfig({ target: "claude", preset: "uvx-11", mode: "uvx_stdio" });
+    assertEqual(uvx11.serverCount, 11, "uvx-11 preset generates 11 uvx servers");
+    assertEqual(uvx11.config.mcpServers["sec-edgar-13f-8k-radar-mcp"].command, "uvx", "claude uvx command present");
+    assertEqual(uvx11.config.mcpServers["container-image-osv-dockerhub-radar-mcp"].command, "uvx", "container OSV claude uvx command present");
   });
 
   test("2_openapi3_breaking_change_diff_and_single_spec_validation", function () {
@@ -573,6 +581,77 @@
       .then(function (blocked) {
         assert(!blocked.ok && blocked.purchaseUrl === "https://havsoul.gumroad.com/l/devpulse-mcp-openapi-guardian-pro", "blocked export exposes Gumroad URL");
         assertEqual(env.vscode._testInspect.openedUrls.length, 2, "clicking warning CTA opens Gumroad checkout");
+      })
+      .catch(function (e) { asyncErrors.push(e); });
+
+    if (asyncErrors.length > 0) {
+      throw asyncErrors[0];
+    }
+  });
+
+  test("8_dockerfile_supply_chain_audit_diagnostics_and_sarif_v020", function () {
+    var hardenedDockerfile = readFixtureText("examples/Dockerfile");
+    var riskyDockerfile = [
+      "FROM python:latest",
+      "ADD https://example.com/setup.tar.gz /tmp/setup.tar.gz",
+      "ENV DB_PASSWORD=supersecretvalue99",
+      "RUN curl -fsSL https://example.com/install.sh | bash",
+      "RUN chmod 777 /app/cache"
+    ].join("\n");
+
+    var env = loadModulesForTest({
+      "/workspace/_headers": headersSample,
+      "/workspace/llms.txt": llmsSample,
+      "/workspace/robots.txt": robotsSample,
+      "/workspace/Dockerfile": riskyDockerfile
+    });
+    var A = env.Analyzer;
+
+    var cleanRes = A.auditDockerfileText(hardenedDockerfile, "examples/Dockerfile");
+    assertEqual(cleanRes.status, "PASS", "hardened example Dockerfile passes");
+    assertEqual(cleanRes.findings.length, 0, "hardened example Dockerfile has 0 findings");
+
+    var riskyRes = A.auditDockerfileText(riskyDockerfile, "Dockerfile");
+    assertEqual(riskyRes.status, "FAIL", "risky Dockerfile fails");
+    var ruleIds = riskyRes.findings.map(function (f) { return f.ruleId; });
+    assert(ruleIds.indexOf("DOCKER-UNPINNED-IMAGE") !== -1, "detects DOCKER-UNPINNED-IMAGE");
+    assert(ruleIds.indexOf("DOCKER-ADD-REMOTE-URL") !== -1, "detects DOCKER-ADD-REMOTE-URL");
+    assert(ruleIds.indexOf("DOCKER-HARDCODED-SECRET") !== -1, "detects DOCKER-HARDCODED-SECRET");
+    assert(ruleIds.indexOf("DOCKER-PIPE-TO-SHELL") !== -1, "detects DOCKER-PIPE-TO-SHELL");
+    assert(ruleIds.indexOf("DOCKER-CHMOD-777") !== -1, "detects DOCKER-CHMOD-777");
+    assert(ruleIds.indexOf("DOCKER-ROOT-USER") !== -1, "detects DOCKER-ROOT-USER");
+
+    var ignoredDockerfile = "FROM python:latest # devpulse-ignore: DOCKER-UNPINNED-IMAGE\nUSER 10001\n";
+    var ignRes = A.auditDockerfileText(ignoredDockerfile, "Dockerfile.dev");
+    assertEqual(ignRes.findings.length, 0, "inline devpulse-ignore suppresses matching rule");
+
+    var context = {
+      subscriptions: [],
+      globalState: {
+        _store: {},
+        get: function (k, d) { return Object.prototype.hasOwnProperty.call(this._store, k) ? this._store[k] : d; },
+        update: function (k, v) { this._store[k] = v; return Promise.resolve(); }
+      }
+    };
+    var ctrl = env.Extension.activate(context);
+    var sum = A.computeOfflineLicenseChecksum("TEAM", "2026");
+    var teamKey = "DEVP-PRO-TEAM-2026-" + sum;
+    var asyncErrors = [];
+
+    ctrl.commands.auditWorkspaceSecurity({ rootDir: env.workspaceRoot, silentReport: true })
+      .then(function (secOut) {
+        assertEqual(secOut.dockerfiles.length, 6, "workspace scan catches all 6 Dockerfile findings");
+        var diags = env.vscode._testInspect.getDiagnostics();
+        assert(diags["/workspace/Dockerfile"] && diags["/workspace/Dockerfile"].length === 6, "VS Code Problems diagnostics populated for Dockerfile");
+        return ctrl.commands.exportProBriefing({ rootDir: env.workspaceRoot, licenseKey: teamKey });
+      })
+      .then(function (exported) {
+        assert(exported && exported.ok, "Pro briefing exports with Dockerfile findings");
+        assertEqual(exported.sarif.runs[0].tool.driver.version, "0.2.0", "SARIF tool version bumped to 0.2.0");
+        var sarifRules = exported.sarif.runs[0].results.map(function (r) { return r.ruleId; });
+        assert(sarifRules.indexOf("DOCKER-UNPINNED-IMAGE") !== -1, "SARIF contains DOCKER-UNPINNED-IMAGE");
+        assert(sarifRules.indexOf("DOCKER-HARDCODED-SECRET") !== -1, "SARIF contains DOCKER-HARDCODED-SECRET");
+        assert(exported.html.indexOf("Dockerfile") !== -1, "White-Label HTML includes Dockerfile section");
       })
       .catch(function (e) { asyncErrors.push(e); });
 

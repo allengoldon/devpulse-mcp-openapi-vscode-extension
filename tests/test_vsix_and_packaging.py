@@ -38,7 +38,7 @@ class TestDevPulseVsCodeExtensionAndPackaging(unittest.TestCase):
             0,
             msg=f"JS suite failed via {runtime_kind}:\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}",
         )
-        self.assertIn("SUMMARY: passed=7 failed=0", proc.stdout)
+        self.assertIn("SUMMARY: passed=8 failed=0", proc.stdout)
 
     def test_zero_external_npm_dependencies_and_manifest(self) -> None:
         pkg = build_dist.validate_package_json()
@@ -77,7 +77,7 @@ class TestDevPulseVsCodeExtensionAndPackaging(unittest.TestCase):
         self.assertIn("--install-extension", en_guide)
         self.assertRegex(ja_guide, r"[\u3040-\u30ff\u4e00-\u9fff]")
         self.assertRegex(de_guide, r"[äöüÄÖÜß]")
-        for tok in ("ovsx", "vsce", "OVSX_PAT", "VSCE_PAT", "devpulse-mcp-openapi-guardian-0.1.0.vsix"):
+        for tok in ("ovsx", "vsce", "OVSX_PAT", "VSCE_PAT", "devpulse-mcp-openapi-guardian-0.2.0.vsix"):
             self.assertIn(tok, publish_checklist)
 
         gumroad_url = "https://havsoul.gumroad.com/l/devpulse-mcp-openapi-guardian-pro"

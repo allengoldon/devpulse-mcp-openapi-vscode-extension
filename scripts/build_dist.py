@@ -206,30 +206,41 @@ def write_zip_bytes(zf: zipfile.ZipFile, arcname: str, data: bytes) -> Dict[str,
 
 
 def build_github_workflow_template() -> str:
-    return """name: DevPulse AI-Ready & OpenAPI Guardian
+    return """name: DevPulse AI-Ready, OpenAPI & Dockerfile PR Gate
 
 on:
   pull_request:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+  security-events: write
+  pull-requests: write
+
 jobs:
   guardian:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Upload DevPulse SARIF Report (when generated)
-        if: hashFiles('devpulse-reports/devpulse-guardian.sarif') != ''
+      - name: Run DevPulse AI-Ready & DevSecOps PR Gate (v1)
+        uses: allengoldon/devpulse-ai-ready-pr-gate@v1
+        with:
+          check-dockerfile: 'true'
+          sarif-file: 'devpulse-reports/devpulse-guardian.sarif'
+          fail-on-error: 'true'
+      - name: Upload DevPulse SARIF 2.1.0 to GitHub Code Scanning
+        if: always() && hashFiles('devpulse-reports/devpulse-guardian.sarif') != ''
         uses: github/codeql-action/upload-sarif@v3
         with:
           sarif_file: devpulse-reports/devpulse-guardian.sarif
 """
 
 
-def build_pro_activation_doc() -> str:
-    return """# DevPulse Guardian Pro Kit Activation ($29 Solo / $59 Team)
+def build_pro_activation_doc(version: str = "0.2.0") -> str:
+    return f"""# DevPulse Guardian Pro Kit Activation ($29 Solo / $59 Team)
 
-1. Install `devpulse-mcp-openapi-guardian-0.1.0.vsix` in VS Code, Cursor, or Windsurf.
+1. Install `devpulse-mcp-openapi-guardian-{version}.vsix` in VS Code, Cursor, or Windsurf.
 2. Open Command Palette (`Cmd+Shift+P` / `Ctrl+Shift+P`).
 3. Run **`DevPulse: Activate / Verify Gumroad Pro License`**.
 4. Enter your offline key (`DEVP-PRO-XXXX-XXXX-CCCC`) from your Gumroad receipt.
@@ -290,7 +301,7 @@ def build_all() -> Dict[str, Any]:
         ("README.md", (ROOT_DIR / "README.md").read_bytes()),
         ("CHANGELOG.md", (ROOT_DIR / "CHANGELOG.md").read_bytes()),
         ("LICENSE", (ROOT_DIR / "LICENSE").read_bytes()),
-        ("PRO_ACTIVATION.md", build_pro_activation_doc().encode("utf-8")),
+        ("PRO_ACTIVATION.md", build_pro_activation_doc(version).encode("utf-8")),
         ("release_kit/GUMROAD_LISTING.md", (ROOT_DIR / "release_kit" / "GUMROAD_LISTING.md").read_bytes()),
         ("release_kit/STORE_INSTALL_EN.md", (ROOT_DIR / "release_kit" / "STORE_INSTALL_EN.md").read_bytes()),
         ("release_kit/STORE_INSTALL_JA.md", (ROOT_DIR / "release_kit" / "STORE_INSTALL_JA.md").read_bytes()),

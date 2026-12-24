@@ -8,8 +8,8 @@
 
 - **Product Name**: `DevPulse MCP, OpenAPI Diff & AI-Ready Workspace Guardian (VS Code / Cursor / Windsurf VSIX + Pro Kit)`
 - **Suggested URL Slug**: `devpulse-mcp-openapi-guardian-pro` (`https://havsoul.gumroad.com/l/devpulse-mcp-openapi-guardian-pro`)
-- **Primary Deliverable VSIX**: `dist/devpulse-mcp-openapi-guardian-0.1.0.vsix`
-- **Gumroad Pro Bundle ZIP**: `dist/devpulse-mcp-openapi-guardian-pro-kit-v0.1.0.zip`
+- **Primary Deliverable VSIX**: `dist/devpulse-mcp-openapi-guardian-0.2.0.vsix`
+- **Gumroad Pro Bundle ZIP**: `dist/devpulse-mcp-openapi-guardian-pro-kit-v0.2.0.zip`
 - **Checksums**: `dist/SHA256SUMS.txt`
 - **Cover Image (`1280x720`)**: `release_kit/screenshots/cover_gumroad_1280x720.png`
 - **Thumbnail Image (`600x600`)**: `release_kit/screenshots/thumb_gumroad_600x600.png`

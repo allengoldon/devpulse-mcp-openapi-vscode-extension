@@ -5,9 +5,10 @@
 > **Instant Download, Live Report Previews & Companion CI/CD Gate:**
 > - **Upgrade to Pro (`$29` Solo / `$59` Team):** [DevPulse Workspace Guardian Pro (Gumroad)](https://havsoul.gumroad.com/l/devpulse-mcp-openapi-guardian-pro) · [**Save 60%+ with All-Access Bundle (`$99/$149`)**](https://havsoul.gumroad.com/l/devpulse-all-access-bundle)
 > - **Preview Live Printable White-Label Deliverables (`Cmd/Ctrl+P` → PDF):** [DevSecOps & SOC 2 Dossier](https://allengoldon.github.io/previews/devsecops-compliance-dossier.html) · [AI GEO Agency Report](https://allengoldon.github.io/previews/ai-geo-agency-audit-report.html) · [AI FinOps CFO Dossier](https://allengoldon.github.io/previews/ai-finops-cfo-sla-dossier.html)
-> - **Enforce in GitHub Pull Requests:** [DevPulse AI-Ready PR Gate (GitHub Marketplace)](https://github.com/marketplace/actions/devpulse-ai-ready-pr-gate) · [All 23 Live Apify Cloud MCPs](https://apify.com/devpulse_labs)
+> - **Technical Playbooks:** [Dockerfile & Container Supply-Chain Gate Guide](https://allengoldon.github.io/guides/dockerfile-container-security-pr-gate-sarif.html) · [CISA KEV & OSV Triage Playbook](https://allengoldon.github.io/guides/cisa-kev-osv-cve-mcp-triage-workflow.html) · [llms.txt & AI Crawler GEO Audit Guide](https://allengoldon.github.io/guides/llms-txt-robots-txt-ai-crawler-geo-audit.html)
+> - **Enforce in GitHub Pull Requests:** [DevPulse AI-Ready PR Gate v0.2.0 (GitHub Marketplace)](https://github.com/marketplace/actions/devpulse-ai-ready-pr-gate) · [All 23 Live Apify Cloud MCPs](https://apify.com/devpulse_labs)
 
-Keep your API contracts safe, your HTTP security headers at `A+`, your `llms.txt` / `robots.txt` AI-search ready, your repo free of hardcoded secrets, and your IDE pre-wired with **22+ DevPulse Apify & `uvx` MCP servers** — **100% locally** with zero `node_modules` and zero outbound telemetry.
+Keep your API contracts safe, your Dockerfiles hardened against supply-chain drift, your HTTP security headers at `A+`, your `llms.txt` / `robots.txt` AI-search ready, your repo free of hardcoded secrets, and your IDE pre-wired with **23 live Apify Hosted & 11 zero-install `uvx` MCP servers** — **100% locally** with zero `node_modules` and zero outbound telemetry.
 
 ---
 
@@ -15,7 +16,7 @@ Keep your API contracts safe, your HTTP security headers at `A+`, your `llms.txt
 
 1. **Instant MCP Config Generator (`.vscode/mcp.json`, Cursor, Claude Desktop, Windsurf)**
    - Run **`DevPulse: Generate MCP Config`** (`devpulse.generateMcpConfig`).
-   - Choose target (`VS Code`, `Cursor`, `Claude Desktop`, `Windsurf`, or all 4) and preset (`Core 22 Apify/uvx Servers`, `All 24 Servers`, `9 Zero-Install uvx Stdio Servers`, `DevTools & DevSecOps`, `Regulatory & Compliance`, `Market & Research`).
+   - Choose target (`VS Code`, `Cursor`, `Claude Desktop`, `Windsurf`, or all 4) and preset (`All 23 Live Apify Hosted MCPs`, `Core 22`, `All 24 Canonical`, `11 Zero-Install uvx Stdio Servers`, `DevTools & DevSecOps` incl. **Container OSV DockerHub** & **RDAP ASN/BGP**, `Regulatory & Compliance`, `Market & Research`).
    - Uses secure placeholders (`${input:apify-token}`, `${env:APIFY_TOKEN}`, `<YOUR_APIFY_TOKEN>`) — never commits plaintext credentials.
 
 2. **OpenAPI 3.x / Swagger 2.0 Breaking-Change & Schema Diff Audit**
@@ -27,11 +28,15 @@ Keep your API contracts safe, your HTTP security headers at `A+`, your `llms.txt
    - Grades Cloudflare/Netlify `_headers`, `vercel.json`, and `headers.txt` across 7 security header categories (`Content-Security-Policy`, `Strict-Transport-Security`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `COOP/CORP`).
    - Flags `'unsafe-inline'`, `'unsafe-eval'`, wildcard `*`, and missing HSTS directly on the offending line.
 
-4. **AI-Readiness (`llms.txt` & `robots.txt`) + Secret-Leak Scanner**
+4. **Offline Dockerfile Supply-Chain Hygiene Audit (`v0.2.0`)**
+   - Automatically scans `Dockerfile`, `Dockerfile.*`, and `*.dockerfile` locally with zero network calls across 6 rules: `DOCKER-UNPINNED-IMAGE` (`:latest` / missing digest), `DOCKER-ROOT-USER`, `DOCKER-PIPE-TO-SHELL` (`curl|sh`), `DOCKER-HARDCODED-SECRET` (`ENV`/`ARG` literals), `DOCKER-ADD-REMOTE-URL`, and `DOCKER-CHMOD-777`, with `# devpulse-ignore` support.
+   - Emits line-mapped IDE Diagnostics and native **SARIF 2.1.0** findings for GitHub Code Scanning.
+
+5. **AI-Readiness (`llms.txt` & `robots.txt`) + Secret-Leak Scanner**
    - Validates `llms.txt` (`# H1`, `> summary`, `## sections`, Markdown links) and checks `robots.txt` across 14 AI search & training crawlers (`OAI-SearchBot`, `PerplexityBot`, `Claude-SearchBot`, `GPTBot`, `ClaudeBot`, etc.).
    - Scans workspace files locally for embedded private keys, AWS/GitHub/OpenAI/Stripe/Google/Apify/Slack tokens.
 
-5. **Gumroad Pro Kit (`$29` Solo Dev / `$59` Team Commercial)**
+6. **Gumroad Pro Kit (`$29` Solo Dev / `$59` Team Commercial)**
    - Live Pro Checkout & License Portal: [https://havsoul.gumroad.com/l/devpulse-mcp-openapi-guardian-pro](https://havsoul.gumroad.com/l/devpulse-mcp-openapi-guardian-pro) (also runnable via **`DevPulse: Upgrade to Pro`** inside the IDE).
    - Offline FNV-1a license verification (`DEVP-PRO-XXXX-XXXX-CCCC`).
    - Unlocks **White-Label HTML & Markdown Guardian Briefings**, **SARIF 2.1.0** export for GitHub Code Scanning, **CI/CD GitHub Actions workflow templates**, and custom `{{token}}` release-note templates.
@@ -43,11 +48,11 @@ Keep your API contracts safe, your HTTP security headers at `A+`, your `llms.txt
 - **Source Repository & Releases**: [https://github.com/allengoldon/devpulse-mcp-openapi-vscode-extension](https://github.com/allengoldon/devpulse-mcp-openapi-vscode-extension)
 
 ```bash
-# Install the local VSIX in VS Code, Cursor, or Windsurf
-code --install-extension dist/devpulse-mcp-openapi-guardian-0.1.0.vsix
+# Install the local VSIX (v0.2.0) in VS Code, Cursor, or Windsurf
+code --install-extension dist/devpulse-mcp-openapi-guardian-0.2.0.vsix
 # or in Cursor / Windsurf:
-cursor --install-extension dist/devpulse-mcp-openapi-guardian-0.1.0.vsix
-windsurf --install-extension dist/devpulse-mcp-openapi-guardian-0.1.0.vsix
+cursor --install-extension dist/devpulse-mcp-openapi-guardian-0.2.0.vsix
+windsurf --install-extension dist/devpulse-mcp-openapi-guardian-0.2.0.vsix
 ```
 
 Then open the **DevPulse Guardian** Activity Bar view or press `Cmd/Ctrl+Shift+P` and run **`DevPulse: Run Full Workspace Guardian Audit`**.

@@ -23,6 +23,11 @@ var SECRET_SCAN_EXTS = {
   ".md": true, ".txt": true, ".html": true, ".xml": true
 };
 
+function isDockerfileName(baseName) {
+  var low = String(baseName || "").toLowerCase();
+  return low === "dockerfile" || low.indexOf("dockerfile.") === 0 || /\.dockerfile$/i.test(low);
+}
+
 function getWorkspaceRoot() {
   var folders = vscode.workspace && vscode.workspace.workspaceFolders;
   if (folders && folders.length > 0 && folders[0] && folders[0].uri) {
@@ -159,6 +164,7 @@ function activate(context) {
     llms: null,
     robots: null,
     secrets: [],
+    dockerfiles: [],
     openApiDiff: null,
     openApiSingle: null
   };
@@ -184,6 +190,7 @@ function activate(context) {
       var llmsDesc = lastAudit.llms ? (lastAudit.llms.score + "/100") : "Not scanned";
       var robotsDesc = lastAudit.robots ? (lastAudit.robots.score + "/100") : "Not scanned";
       var secDesc = String(lastAudit.secrets.length) + " finding(s)";
+      var dockerDesc = String(lastAudit.dockerfiles.length) + " finding(s)";
       var apiDesc = lastAudit.openApiDiff
         ? (lastAudit.openApiDiff.verdict + " (" + lastAudit.openApiDiff.stats.breakingCount + " breaking)")
         : (lastAudit.openApiSingle ? (lastAudit.openApiSingle.valid ? "Valid" : "Issues found") : "Not scanned");
@@ -208,6 +215,10 @@ function activate(context) {
         createTreeItem("Secret-Leak Scanner", secDesc, "Zero-network scan for hardcoded keys/tokens", {
           command: "devpulse.auditWorkspaceSecurity",
           title: "Scan Secrets"
+        }),
+        createTreeItem("Dockerfile Supply-Chain", dockerDesc, "Offline container audit (:latest, root USER, curl|sh, ENV secrets)", {
+          command: "devpulse.auditWorkspaceSecurity",
+          title: "Audit Dockerfiles"
         }),
         createTreeItem("OpenAPI 3.x Diff", apiDesc, "Audit OpenAPI 3.x / Swagger 2.0 breaking changes", {
           command: "devpulse.auditOpenApiDiff",
@@ -252,8 +263,9 @@ function activate(context) {
   function updateStatusBar() {
     var hdr = lastAudit.headers ? lastAudit.headers.grade : "-";
     var sec = lastAudit.secrets.length;
+    var dock = lastAudit.dockerfiles.length;
     var brk = lastAudit.openApiDiff ? lastAudit.openApiDiff.stats.breakingCount : 0;
-    statusBar.text = "$(shield) DevPulse: CSP " + hdr + " | Secrets " + sec + " | API Break " + brk;
+    statusBar.text = "$(shield) DevPulse: CSP " + hdr + " | Secrets " + sec + " | Docker " + dock + " | API Break " + brk;
   }
 
   async function openMarkdownPreview(title, content) {
@@ -296,10 +308,11 @@ function activate(context) {
     if (!presetChoice) {
       var pickedPreset = await vscode.window.showQuickPick(
         [
+          { label: "All 23 Live Apify Hosted MCPs", value: "live-23", description: "All 23 public DevPulse Apify Hosted MCPs (incl. Container OSV & RDAP ASN/BGP)" },
           { label: "Core 22 Apify/uvx MCP Servers", value: "core-22", description: "22 pre-wired DevPulse Apify + uvx MCP servers + unified suite" },
-          { label: "All 24 Apify/uvx MCP Servers", value: "all-24", description: "Full 24-server catalog including Scholarly & WorldBank radars" },
-          { label: "Zero-Install uvx Stdio Pack (9 Servers)", value: "uvx-9", description: "Run locally via uvx without Apify cloud calls" },
-          { label: "DevTools & DevSecOps (11 Servers)", value: "devtools-devsecops", description: "OpenAPI diff, CSP headers, llms.txt, OSV CVE, LLM FinOps" },
+          { label: "All 24 Canonical MCP Servers", value: "all-24", description: "Full 24-server catalog including Scholarly & WorldBank radars" },
+          { label: "Zero-Install uvx Stdio Pack (11 Servers)", value: "uvx-11", description: "Run locally via uvx without Apify cloud calls" },
+          { label: "DevTools & DevSecOps (11 Servers)", value: "devtools-devsecops", description: "OpenAPI diff, Container OSV, RDAP ASN/BGP, CSP headers, llms.txt, LLM FinOps" },
           { label: "Regulatory & KYB Compliance (5 Servers)", value: "regulatory-compliance", description: "Federal Register, SEC EDGAR, OpenFDA, OFAC, ClinicalTrials" },
           { label: "Market & Research Radars (8 Servers)", value: "market-research", description: "Gov tenders, Grants.gov, Form D, HN, Podcast, arXiv, Macro" }
         ],
@@ -515,14 +528,16 @@ function activate(context) {
       }));
     }
 
-    // 3. Secret-leak scan across workspace text files
+    // 3. Secret-leak & Dockerfile supply-chain scan across workspace files
     var allFiles = collectWorkspaceFiles(rootDir, 350);
     var allSecrets = [];
+    var allDockerFindings = [];
     for (var i = 0; i < allFiles.length; i++) {
       var fp = allFiles[i];
       var ext = path.extname(fp).toLowerCase();
       var base = path.basename(fp);
-      if (!SECRET_SCAN_EXTS[ext] && base.indexOf(".env") !== 0) {
+      var isDocker = isDockerfileName(base);
+      if (!isDocker && !SECRET_SCAN_EXTS[ext] && base.indexOf(".env") !== 0) {
         continue;
       }
       var content = safeReadText(fp);
@@ -530,6 +545,17 @@ function activate(context) {
         continue;
       }
       var rel = path.relative(rootDir, fp);
+      if (isDocker) {
+        var dockRes = Analyzer.auditDockerfileText(content, rel);
+        if (dockRes.findings.length > 0) {
+          allDockerFindings = allDockerFindings.concat(dockRes.findings);
+          var existingDock = diagnostics.get(vscode.Uri.file(fp)) || [];
+          var dockDiags = dockRes.findings.map(function (d) {
+            return buildDiagnostic(d.line, "[" + d.ruleId + "] " + d.detail + " Fix: " + d.remediation, d.severity, d.ruleId);
+          });
+          diagnostics.set(vscode.Uri.file(fp), existingDock.concat(dockDiags));
+        }
+      }
       var found = Analyzer.scanSecretsInText(content, rel);
       if (found.length > 0) {
         allSecrets = allSecrets.concat(found);
@@ -545,6 +571,7 @@ function activate(context) {
     lastAudit.llms = llmsRes;
     lastAudit.robots = robotsRes;
     lastAudit.secrets = allSecrets;
+    lastAudit.dockerfiles = allDockerFindings;
 
     summaryEmitter.fire();
     updateStatusBar();
@@ -555,14 +582,15 @@ function activate(context) {
     }
 
     vscode.window.showInformationMessage(
-      "DevPulse Guardian: Headers " + headersRes.grade + " (" + headersRes.score + "/100) | llms.txt " + llmsRes.score + "/100 | robots.txt " + robotsRes.score + "/100 | Secrets " + allSecrets.length
+      "DevPulse Guardian: Headers " + headersRes.grade + " (" + headersRes.score + "/100) | llms.txt " + llmsRes.score + "/100 | robots.txt " + robotsRes.score + "/100 | Secrets " + allSecrets.length + " | Dockerfiles " + allDockerFindings.length
     );
 
     return {
       headers: headersRes,
       llms: llmsRes,
       robots: robotsRes,
-      secrets: allSecrets
+      secrets: allSecrets,
+      dockerfiles: allDockerFindings
     };
   }
 
@@ -666,7 +694,7 @@ function activate(context) {
     var brand = {
       agencyName: agencyName,
       clientName: (explicitArg && explicitArg.clientName) || (rootDir ? path.basename(rootDir) : "Workspace"),
-      releaseTag: (explicitArg && explicitArg.releaseTag) || "v0.1.0",
+      releaseTag: (explicitArg && explicitArg.releaseTag) || "v0.2.0",
       accentColor: (explicitArg && explicitArg.accentColor) || "#2563EB"
     };
 

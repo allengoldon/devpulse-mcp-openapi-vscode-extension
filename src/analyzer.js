@@ -31,14 +31,15 @@
       description: "Audit live /llms.txt, AI crawler /robots.txt policies, XML sitemaps, JSON-LD & TLS chains."
     },
     {
-      id: "ai-readiness-seo-ssl-auditor-mcp",
-      name: "Website AI-Readiness, SEO & Security Headers Auditor MCP",
+      id: "container-image-osv-dockerhub-radar-mcp",
+      name: "Docker Hub v2 + Google OSV & CISA KEV Container Radar MCP",
       category: "devtools-devsecops",
-      apifyActor: "devpulse_labs/ai-readiness-seo-ssl-auditor-mcp",
-      githubUrl: GITHUB_ORG_BASE + "ai-readiness-seo-ssl-auditor-mcp",
-      uvxPackage: null,
+      apifyActor: "devpulse_labs/container-image-osv-dockerhub-radar-mcp",
+      githubUrl: GITHUB_ORG_BASE + "container-image-osv-dockerhub-radar-mcp",
+      uvxPackage: "container-image-osv-dockerhub-radar-mcp",
       core22: true,
-      description: "Combined AI-search readiness, technical SEO, security headers & SSL/TLS posture auditor."
+      apifyLive: true,
+      description: "Multi-arch amd64/arm64 audit, digest drift vs :latest, Dockerfile & CycloneDX/SPDX SBOM CVE/KEV scoring."
     },
     {
       id: "website-tech-stack-headers-mcp",
@@ -61,14 +62,15 @@
       description: "Live HTTPS certificate chain, DoH SPF/DMARC/CAA verification & security header scoring."
     },
     {
-      id: "oss-cve-license-auditor-mcp",
-      name: "OSS Dependency CVE, License & Outdated-Package Auditor MCP",
+      id: "rdap-asn-bgp-whois-radar-mcp",
+      name: "IANA/RIR RDAP + RIPEstat ASN/RPKI & DNS KYB Radar MCP",
       category: "devtools-devsecops",
-      apifyActor: "devpulse_labs/oss-cve-license-auditor-mcp",
-      githubUrl: GITHUB_ORG_BASE + "oss-cve-license-auditor-mcp",
-      uvxPackage: null,
+      apifyActor: "devpulse_labs/rdap-asn-bgp-whois-radar-mcp",
+      githubUrl: GITHUB_ORG_BASE + "rdap-asn-bgp-whois-radar-mcp",
+      uvxPackage: "rdap-asn-bgp-whois-radar-mcp",
       core22: true,
-      description: "Audit open-source dependencies for OSV CVEs, SPDX license risks & outdated packages."
+      apifyLive: true,
+      description: "Domain & IP KYB trust scoring (0-100), RPKI route origin validation, ASN ownership & DNS posture."
     },
     {
       id: "package-supply-chain-intel-mcp",
@@ -238,6 +240,7 @@
       githubUrl: GITHUB_ORG_BASE + "scholarly-openalex-crossref-radar-mcp",
       uvxPackage: "scholarly-openalex-crossref-radar-mcp",
       core22: false,
+      apifyLive: true,
       description: "Query official OpenAlex & Crossref APIs for citations, FWCI, OA PDFs & funders."
     },
     {
@@ -248,6 +251,7 @@
       githubUrl: GITHUB_ORG_BASE + "worldbank-macro-fx-country-radar-mcp",
       uvxPackage: "worldbank-macro-fx-country-radar-mcp",
       core22: false,
+      apifyLive: false,
       description: "Combine World Bank macro indicators & ECB FX rates for B2B SaaS market sizing."
     }
   ];
@@ -311,7 +315,10 @@
     if (p === "core-22" || p === "22") {
       return MCP_SERVER_CATALOG.filter(function (s) { return !!s.core22; });
     }
-    if (p === "uvx-9" || p === "uvx") {
+    if (p === "live-23" || p === "23" || p === "apify-live") {
+      return MCP_SERVER_CATALOG.filter(function (s) { return s.apifyLive !== false; });
+    }
+    if (p === "uvx-11" || p === "uvx-9" || p === "uvx") {
       return MCP_SERVER_CATALOG.filter(function (s) { return !!s.uvxPackage; });
     }
     if (p === "devtools-devsecops" || p === "regulatory-compliance" || p === "market-research") {
@@ -1983,6 +1990,214 @@
   }
 
   /* --------------------------------------------------------------------------
+   * 5b. Offline Dockerfile Supply-Chain Hygiene Scanner (v0.2.0)
+   * ------------------------------------------------------------------------ */
+
+  var DOCKER_SENSITIVE_KEY_RE = /(?:PASSWORD|PASSWD|SECRET|API_KEY|APIKEY|ACCESS_TOKEN|AUTH_TOKEN|PRIVATE_KEY|JWT_SECRET|CLIENT_SECRET)/i;
+  var DOCKER_PLACEHOLDER_RE = /(?:^\s*$|\$\{|\$[A-Z_]|YOUR_|EXAMPLE|PLACEHOLDER|CHANGEME|DUMMY|TEST_|REPLACE_ME|<[^>]+>)/i;
+  var DOCKER_PIPE_SHELL_RE = /\b(?:curl|wget)\b[^\n|]*\|\s*(?:sudo\s+)?(?:sh|bash|zsh|ash|dash)\b/i;
+  var DOCKER_CHMOD_777_RE = /\bchmod\s+(?:-R\s+)?(?:0?777|a\+rwx)\b/;
+
+  function isDockerRuleIgnored(line, ruleId) {
+    if (!line || line.indexOf("devpulse-ignore") === -1) {
+      return false;
+    }
+    var m = /devpulse-ignore\s*:\s*([A-Za-z0-9_,\-\s]+)/.exec(line);
+    if (!m) {
+      return true;
+    }
+    var parts = m[1].split(",");
+    var target = String(ruleId || "").toUpperCase();
+    for (var i = 0; i < parts.length; i++) {
+      if (parts[i].trim().toUpperCase() === target) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function auditDockerfileText(text, filePath) {
+    var relFile = filePath || "Dockerfile";
+    if (text == null || String(text).trim() === "") {
+      return {
+        present: false,
+        file: relFile,
+        score: 100,
+        status: "SKIPPED",
+        criticalOrHighCount: 0,
+        findings: []
+      };
+    }
+
+    var lines = String(text).split(/\r?\n/);
+    var findings = [];
+    var hasFrom = false;
+    var finalUser = null;
+    var lastFromLine = 1;
+
+    for (var i = 0; i < lines.length; i++) {
+      var rawLine = lines[i];
+      var stripped = rawLine.trim();
+      if (!stripped || stripped.charAt(0) === "#") {
+        continue;
+      }
+      var upper = stripped.toUpperCase();
+      var lineNo = i + 1;
+
+      if (upper.indexOf("FROM ") === 0) {
+        hasFrom = true;
+        lastFromLine = lineNo;
+        var fromParts = stripped.split(/\s+/);
+        var imgToken = "";
+        for (var p = 1; p < fromParts.length; p++) {
+          if (fromParts[p].indexOf("--") === 0) {
+            continue;
+          }
+          imgToken = fromParts[p];
+          break;
+        }
+        if (imgToken && imgToken.toLowerCase() !== "scratch" && imgToken.charAt(0) !== "$") {
+          var hasDigest = imgToken.toLowerCase().indexOf("@sha256:") !== -1;
+          var slashIdx = imgToken.lastIndexOf("/");
+          var tail = slashIdx === -1 ? imgToken : imgToken.slice(slashIdx + 1);
+          var colonIdx = tail.indexOf(":");
+          var hasColon = colonIdx !== -1;
+          var tag = hasColon ? tail.slice(colonIdx + 1).toLowerCase() : "";
+          if (!hasDigest && (!hasColon || tag === "latest")) {
+            if (!isDockerRuleIgnored(rawLine, "DOCKER-UNPINNED-IMAGE")) {
+              findings.push({
+                ruleId: "DOCKER-UNPINNED-IMAGE",
+                severity: "HIGH",
+                file: relFile,
+                line: lineNo,
+                title: "Unpinned or mutable :latest container base image",
+                detail: "Base image '" + imgToken + "' is unpinned or uses mutable ':latest' tag.",
+                remediation: "Pin an immutable version tag and/or '@sha256:<digest>' for reproducible builds."
+              });
+            }
+          }
+        }
+      } else if (upper.indexOf("USER ") === 0) {
+        var userParts = stripped.split(/\s+/);
+        if (userParts.length >= 2) {
+          finalUser = userParts[1].split(":")[0].trim().toLowerCase();
+        }
+      } else if (upper.indexOf("ADD ") === 0) {
+        var addParts = stripped.split(/\s+/);
+        var hasRemoteUrl = false;
+        for (var a = 1; a < addParts.length; a++) {
+          var lowTok = addParts[a].toLowerCase();
+          if (lowTok.indexOf("http://") === 0 || lowTok.indexOf("https://") === 0) {
+            hasRemoteUrl = true;
+            break;
+          }
+        }
+        if (hasRemoteUrl && !isDockerRuleIgnored(rawLine, "DOCKER-ADD-REMOTE-URL")) {
+          findings.push({
+            ruleId: "DOCKER-ADD-REMOTE-URL",
+            severity: "MEDIUM",
+            file: relFile,
+            line: lineNo,
+            title: "Dockerfile ADD fetches unverified remote URL",
+            detail: "Dockerfile uses 'ADD' with a remote HTTP(S) URL without integrity verification.",
+            remediation: "Use 'curl -fsSL' with SHA-256 checksum verification in a 'RUN' layer instead of 'ADD <url>'."
+          });
+        }
+      } else if (upper.indexOf("ENV ") === 0 || upper.indexOf("ARG ") === 0) {
+        var directive = upper.slice(0, 3);
+        var rest = stripped.slice(4).trim();
+        var pairRe = /([A-Za-z_][A-Za-z0-9_]*)\s*(?:=|\s+)\s*([^\s]+)/g;
+        var pm;
+        while ((pm = pairRe.exec(rest)) !== null) {
+          var k = pm[1];
+          var v = pm[2].replace(/^['"]|['"]$/g, "");
+          if (DOCKER_SENSITIVE_KEY_RE.test(k) && !DOCKER_PLACEHOLDER_RE.test(v) && v.length >= 6) {
+            if (!isDockerRuleIgnored(rawLine, "DOCKER-HARDCODED-SECRET")) {
+              findings.push({
+                ruleId: "DOCKER-HARDCODED-SECRET",
+                severity: "CRITICAL",
+                file: relFile,
+                line: lineNo,
+                title: "Hardcoded secret embedded in Dockerfile " + directive,
+                detail: "Sensitive " + directive + " variable '" + k + "' embeds a hardcoded literal value in image layers.",
+                remediation: "Inject secrets at runtime via environment/secret mounts (--mount=type=secret) rather than Dockerfile layers."
+              });
+            }
+          }
+        }
+      } else if (upper.indexOf("RUN ") === 0) {
+        if (DOCKER_PIPE_SHELL_RE.test(stripped) && !isDockerRuleIgnored(rawLine, "DOCKER-PIPE-TO-SHELL")) {
+          findings.push({
+            ruleId: "DOCKER-PIPE-TO-SHELL",
+            severity: "HIGH",
+            file: relFile,
+            line: lineNo,
+            title: "Remote script piped directly to shell",
+            detail: "Unverified remote script piped directly into a shell (curl|sh or wget|bash).",
+            remediation: "Download the artifact, verify its SHA-256 checksum, and then execute it explicitly."
+          });
+        }
+        if (DOCKER_CHMOD_777_RE.test(stripped) && !isDockerRuleIgnored(rawLine, "DOCKER-CHMOD-777")) {
+          findings.push({
+            ruleId: "DOCKER-CHMOD-777",
+            severity: "MEDIUM",
+            file: relFile,
+            line: lineNo,
+            title: "World-writable chmod 777 permission in container layer",
+            detail: "World-writable 'chmod 777' permission inside container layer.",
+            remediation: "Grant least-privilege permissions (e.g., chmod 755 or 644) owned by a non-root user."
+          });
+        }
+      }
+    }
+
+    if (hasFrom && (finalUser === null || finalUser === "root" || finalUser === "0")) {
+      var rootIgnored = false;
+      for (var j = 0; j < lines.length; j++) {
+        if (isDockerRuleIgnored(lines[j], "DOCKER-ROOT-USER")) {
+          rootIgnored = true;
+          break;
+        }
+      }
+      if (!rootIgnored) {
+        findings.push({
+          ruleId: "DOCKER-ROOT-USER",
+          severity: "MEDIUM",
+          file: relFile,
+          line: lastFromLine,
+          title: "Container runs as root in final stage",
+          detail: "Container runs as 'root' (missing non-root 'USER' instruction in final build stage).",
+          remediation: "Add a dedicated unprivileged user (USER appuser or numeric UID >= 1000) before ENTRYPOINT/CMD."
+        });
+      }
+    }
+
+    var critHigh = 0;
+    var penalty = 0;
+    for (var f = 0; f < findings.length; f++) {
+      var sev = findings[f].severity;
+      if (sev === "CRITICAL") {
+        critHigh++;
+        penalty += 35;
+      } else if (sev === "HIGH") {
+        critHigh++;
+        penalty += 25;
+      } else {
+        penalty += 15;
+      }
+    }
+    var status = critHigh > 0 ? "FAIL" : (findings.length > 0 ? "WARN" : "PASS");
+    return {
+      present: true,
+      file: relFile,
+      score: Math.max(0, 100 - penalty),
+      status: status,
+      criticalOrHighCount: critHigh,
+      findings: findings
+    };
+  }
+
+  /* --------------------------------------------------------------------------
    * 6. Offline Gumroad #17 Pro Licensing & White-Label / SARIF Exports
    * ------------------------------------------------------------------------ */
 
@@ -2039,6 +2254,7 @@
       "- **llms.txt Score**: `" + (b.llms ? b.llms.score + "/100" : "N/A") + "`",
       "- **robots.txt AI Score**: `" + (b.robots ? b.robots.score + "/100" : "N/A") + "`",
       "- **Secret-Leak Findings**: `" + (Array.isArray(b.secrets) ? b.secrets.length : 0) + "`",
+      "- **Dockerfile Findings**: `" + (Array.isArray(b.dockerfiles) ? b.dockerfiles.length : 0) + "`",
       "- **OpenAPI Verdict**: `" + (b.openApiDiff ? b.openApiDiff.verdict : "N/A") + "`",
       ""
     ];
@@ -2056,6 +2272,13 @@
       });
       lines.push("");
     }
+    if (Array.isArray(b.dockerfiles) && b.dockerfiles.length > 0) {
+      lines.push("## Dockerfile Supply-Chain Findings");
+      b.dockerfiles.forEach(function (d) {
+        lines.push("- **[" + d.severity + "] " + d.ruleId + "** (`" + d.file + ":" + d.line + "`): " + d.detail);
+      });
+      lines.push("");
+    }
     if (b.openApiDiff && b.openApiDiff.ok) {
       lines.push(formatOpenApiDiffMarkdown(b.openApiDiff));
     }
@@ -2070,13 +2293,14 @@
     var brand = brandOptions || {};
     var agency = escapeHtml(brand.agencyName || "DevPulse Guardian Team");
     var client = escapeHtml(brand.clientName || "Workspace Audit");
-    var releaseTag = escapeHtml(brand.releaseTag || "v0.1.0");
+    var releaseTag = escapeHtml(brand.releaseTag || "v0.2.0");
     var accent = /^#[0-9a-fA-F]{6}$/.test(String(brand.accentColor || "")) ? brand.accentColor : "#2563EB";
     var b = auditBundle || {};
     var headerGrade = b.headers ? escapeHtml(b.headers.grade + " (" + b.headers.score + "/100)") : "N/A";
     var llmsScore = b.llms ? escapeHtml(String(b.llms.score) + "/100") : "N/A";
     var robotsScore = b.robots ? escapeHtml(String(b.robots.score) + "/100") : "N/A";
     var secretCount = Array.isArray(b.secrets) ? b.secrets.length : 0;
+    var dockerCount = Array.isArray(b.dockerfiles) ? b.dockerfiles.length : 0;
     var openApiVerdict = b.openApiDiff ? escapeHtml(b.openApiDiff.verdict) : "N/A";
 
     var rows = [];
@@ -2095,6 +2319,9 @@
     if (Array.isArray(b.secrets)) {
       b.secrets.forEach(function (s) { pushRow("Secrets", s.severity, s.file + ":L" + s.line, s.detail); });
     }
+    if (Array.isArray(b.dockerfiles)) {
+      b.dockerfiles.forEach(function (d) { pushRow("Dockerfile", d.severity, d.file + ":L" + d.line, d.detail); });
+    }
     if (b.openApiDiff && Array.isArray(b.openApiDiff.changes)) {
       b.openApiDiff.changes.forEach(function (c) { pushRow("OpenAPI", c.severity, c.endpoint + ":L" + c.line, c.message); });
     }
@@ -2104,7 +2331,7 @@
       "<title>" + agency + " — Guardian Brief (" + releaseTag + ")</title>",
       "<style>body{font-family:-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif;max-width:960px;margin:32px auto;padding:0 20px;color:#0f172a;}",
       ".hdr{border-left:6px solid " + accent + ";padding:12px 18px;background:#f8fafc;border-radius:6px;}",
-      ".grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:20px 0;}",
+      ".grid{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin:20px 0;}",
       ".card{border:1px solid #cbd5e1;border-radius:8px;padding:12px;background:#fff;}",
       ".k{font-size:12px;color:#475569;text-transform:uppercase;}.v{font-size:20px;font-weight:700;color:" + accent + ";margin-top:4px;}",
       "table{width:100%;border-collapse:collapse;margin-top:16px;}th,td{border:1px solid #e2e8f0;padding:8px 10px;text-align:left;font-size:13px;}th{background:#f1f5f9;}",
@@ -2116,6 +2343,7 @@
       "<div class=\"card\"><div class=\"k\">llms.txt</div><div class=\"v\">" + llmsScore + "</div></div>",
       "<div class=\"card\"><div class=\"k\">AI robots.txt</div><div class=\"v\">" + robotsScore + "</div></div>",
       "<div class=\"card\"><div class=\"k\">Secret Leaks</div><div class=\"v\">" + secretCount + "</div></div>",
+      "<div class=\"card\"><div class=\"k\">Dockerfile</div><div class=\"v\">" + dockerCount + "</div></div>",
       "<div class=\"card\"><div class=\"k\">OpenAPI Diff</div><div class=\"v\">" + openApiVerdict + "</div></div>",
       "</div>",
       "<table><thead><tr><th>Domain</th><th>Severity</th><th>Location</th><th>Detail</th></tr></thead><tbody>",
@@ -2160,6 +2388,16 @@
         });
       });
     }
+    if (Array.isArray(b.dockerfiles)) {
+      b.dockerfiles.forEach(function (d) {
+        results.push({
+          ruleId: d.ruleId,
+          level: toSarifLevel(d.severity),
+          message: { text: d.detail },
+          locations: [{ physicalLocation: { artifactLocation: { uri: d.file || "Dockerfile" }, region: { startLine: d.line || 1 } } }]
+        });
+      });
+    }
     if (b.openApiDiff && Array.isArray(b.openApiDiff.changes)) {
       b.openApiDiff.changes.forEach(function (c) {
         results.push({
@@ -2179,7 +2417,7 @@
           tool: {
             driver: {
               name: "DevPulse MCP, OpenAPI Diff & AI-Ready Guardian",
-              version: "0.1.0",
+              version: "0.2.0",
               informationUri: GUMROAD_PRO_URL
             }
           },
@@ -2200,12 +2438,13 @@
     var tokens = {
       "{{agency_name}}": String(brand.agencyName || "DevPulse Guardian"),
       "{{client_name}}": String(brand.clientName || "Workspace"),
-      "{{release_tag}}": String(brand.releaseTag || "v0.1.0"),
+      "{{release_tag}}": String(brand.releaseTag || "v0.2.0"),
       "{{header_grade}}": b.headers ? String(b.headers.grade) : "N/A",
       "{{header_score}}": b.headers ? String(b.headers.score) : "0",
       "{{llms_score}}": b.llms ? String(b.llms.score) : "0",
       "{{robots_score}}": b.robots ? String(b.robots.score) : "0",
       "{{secret_count}}": String(Array.isArray(b.secrets) ? b.secrets.length : 0),
+      "{{dockerfile_count}}": String(Array.isArray(b.dockerfiles) ? b.dockerfiles.length : 0),
       "{{openapi_verdict}}": b.openApiDiff ? String(b.openApiDiff.verdict) : "N/A",
       "{{breaking_count}}": b.openApiDiff ? String(b.openApiDiff.stats.breakingCount) : "0"
     };
@@ -2237,6 +2476,7 @@
     auditLlmsTxt: auditLlmsTxt,
     auditRobotsTxt: auditRobotsTxt,
     scanSecretsInText: scanSecretsInText,
+    auditDockerfileText: auditDockerfileText,
     fnv1a32: fnv1a32,
     computeOfflineLicenseChecksum: computeOfflineLicenseChecksum,
     validateLicenseKey: validateLicenseKey,
