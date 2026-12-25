@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.2.1] - 2026-12-25
+### Added
+- **Native 3-Step Getting Started Walkthrough (`contributes.walkthroughs`)**: Interactive first-install onboarding inside VS Code, Cursor, and Windsurf guiding developers through (1) scanning workspace OpenAPI/Dockerfiles/CSP/secrets locally, (2) generating `.vscode/mcp.json` (23 live Apify + 11 `uvx` MCPs), and (3) previewing White-Label HTML/PDF & SARIF 2.1.0 compliance reports + offline Pro activation, plus a new `DevPulse: Open 3-Step Getting Started Walkthrough` command (`devpulse.openWalkthrough`) and sidebar quick entry.
+- **Open VSX & VS Marketplace Automated Preflight Validator**: Added `galleryBanner` (`#0f172a` dark) and `qna` metadata to `package.json` and built a strict pre-publish validator into `scripts/build_dist.py --preflight` checking icon dimensions, Marketplace categories/keywords/banner, license, CHANGELOG version parity, README link hygiene, walkthrough step/command/media integrity, and trilingual install guide parity.
+- **1-Page 3-Minute Publish Guide**: Added `release_kit/OPEN_VSX_AND_VS_MARKETPLACE_3MIN_GUIDE.md` alongside refreshed `v0.2.1` EN/JA/DE install guides.
+
 ## [0.2.0] - 2026-12-24
 ### Added
 - **Offline Dockerfile Supply-Chain Hygiene Audit (`auditDockerfileText`)**: Scans workspace `Dockerfile`, `Dockerfile.*`, and `*.dockerfile` files locally with zero external dependencies across 6 DevSecOps rules (`DOCKER-UNPINNED-IMAGE`, `DOCKER-ROOT-USER`, `DOCKER-PIPE-TO-SHELL`, `DOCKER-HARDCODED-SECRET`, `DOCKER-ADD-REMOTE-URL`, `DOCKER-CHMOD-777`) plus `# devpulse-ignore` suppression, populating live IDE Diagnostics in the Problems panel, the Guardian Summary tree, White-Label HTML/Markdown Briefings, and OASIS SARIF 2.1.0 Code Scanning output.

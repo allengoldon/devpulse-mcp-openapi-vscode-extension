@@ -2293,7 +2293,7 @@
     var brand = brandOptions || {};
     var agency = escapeHtml(brand.agencyName || "DevPulse Guardian Team");
     var client = escapeHtml(brand.clientName || "Workspace Audit");
-    var releaseTag = escapeHtml(brand.releaseTag || "v0.2.0");
+    var releaseTag = escapeHtml(brand.releaseTag || "v0.2.1");
     var accent = /^#[0-9a-fA-F]{6}$/.test(String(brand.accentColor || "")) ? brand.accentColor : "#2563EB";
     var b = auditBundle || {};
     var headerGrade = b.headers ? escapeHtml(b.headers.grade + " (" + b.headers.score + "/100)") : "N/A";
@@ -2417,7 +2417,7 @@
           tool: {
             driver: {
               name: "DevPulse MCP, OpenAPI Diff & AI-Ready Guardian",
-              version: "0.2.0",
+              version: "0.2.1",
               informationUri: GUMROAD_PRO_URL
             }
           },
@@ -2438,7 +2438,7 @@
     var tokens = {
       "{{agency_name}}": String(brand.agencyName || "DevPulse Guardian"),
       "{{client_name}}": String(brand.clientName || "Workspace"),
-      "{{release_tag}}": String(brand.releaseTag || "v0.2.0"),
+      "{{release_tag}}": String(brand.releaseTag || "v0.2.1"),
       "{{header_grade}}": b.headers ? String(b.headers.grade) : "N/A",
       "{{header_score}}": b.headers ? String(b.headers.score) : "0",
       "{{llms_score}}": b.llms ? String(b.llms.score) : "0",

@@ -5,26 +5,26 @@
 ### Option A — Installation per CLI (Empfohlen)
 ```bash
 # VS Code
-code --install-extension devpulse-mcp-openapi-guardian-0.1.0.vsix
+code --install-extension devpulse-mcp-openapi-guardian-0.2.1.vsix
 
 # Cursor
-cursor --install-extension devpulse-mcp-openapi-guardian-0.1.0.vsix
+cursor --install-extension devpulse-mcp-openapi-guardian-0.2.1.vsix
 
 # Windsurf
-windsurf --install-extension devpulse-mcp-openapi-guardian-0.1.0.vsix
+windsurf --install-extension devpulse-mcp-openapi-guardian-0.2.1.vsix
 ```
 
 ### Option B — Installation über die Oberfläche
 1. Öffnen Sie die Erweiterungsansicht (`Cmd+Shift+X` unter macOS, `Ctrl+Shift+X` unter Windows/Linux).
 2. Klicken Sie oben rechts auf **`...`** und wählen Sie **„Aus VSIX installieren...“ (Install from VSIX...)**.
-3. Wählen Sie `devpulse-mcp-openapi-guardian-0.1.0.vsix` aus.
+3. Wählen Sie `devpulse-mcp-openapi-guardian-0.2.1.vsix` aus und starten Sie den integrierten **3-Schritte-Schnellstart-Walkthrough**.
 
 ---
 
 ## 2. MCP-Konfiguration sofort erzeugen (`.vscode/mcp.json`, Cursor, Claude, Windsurf)
 
 1. Öffnen Sie die Befehlspalette (`Cmd+Shift+P` / `Ctrl+Shift+P`) und starten Sie **`DevPulse: Generate MCP Config`**.
-2. Wählen Sie das Zielformat (`VS Code`, `Cursor`, `Claude Desktop`, `Windsurf` oder alle 4 gleichzeitig) sowie ein Preset (`Core 22 Apify/uvx`, `All 24`, `9 uvx Stdio` usw.).
+2. Wählen Sie das Zielformat (`VS Code`, `Cursor`, `Claude Desktop`, `Windsurf` oder alle 4 gleichzeitig) sowie ein Preset (`All 23 Live Apify`, `Core 22 Apify/uvx`, `All 24`, `11 uvx Stdio` usw.).
 3. Setzen Sie bei Bedarf die Umgebungsvariable `APIFY_TOKEN` lokal — es werden niemals Klartext-Tokens in Dateien gespeichert.
 
 ---

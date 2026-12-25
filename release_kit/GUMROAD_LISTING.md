@@ -8,8 +8,8 @@
 
 - **Product Name**: `DevPulse MCP, OpenAPI Diff & AI-Ready Workspace Guardian (VS Code / Cursor / Windsurf VSIX + Pro Kit)`
 - **Suggested URL Slug**: `devpulse-mcp-openapi-guardian-pro` (`https://havsoul.gumroad.com/l/devpulse-mcp-openapi-guardian-pro`)
-- **Primary Deliverable VSIX**: `dist/devpulse-mcp-openapi-guardian-0.2.0.vsix`
-- **Gumroad Pro Bundle ZIP**: `dist/devpulse-mcp-openapi-guardian-pro-kit-v0.2.0.zip`
+- **Primary Deliverable VSIX**: `dist/devpulse-mcp-openapi-guardian-0.2.1.vsix`
+- **Gumroad Pro Bundle ZIP**: `dist/devpulse-mcp-openapi-guardian-pro-kit-v0.2.1.zip`
 - **Checksums**: `dist/SHA256SUMS.txt`
 - **Cover Image (`1280x720`)**: `release_kit/screenshots/cover_gumroad_1280x720.png`
 - **Thumbnail Image (`600x600`)**: `release_kit/screenshots/thumb_gumroad_600x600.png`
@@ -29,20 +29,21 @@
 
 Most developer governance tools scatter across 4 SaaS subscriptions (`$200+/mo`), require uploading unreleased OpenAPI specs, Dockerfiles, or `.env` files to third-party servers, or force you to hand-edit fragile JSON configs for every AI coding IDE.
 
-**DevPulse MCP, OpenAPI Diff & AI-Ready Workspace Guardian (`v0.2.0`)** is a **zero-dependency** (`0 node_modules`, pure CommonJS) extension + Pro Kit that runs strictly inside your IDE and local CI pipeline.
+**DevPulse MCP, OpenAPI Diff & AI-Ready Workspace Guardian (`v0.2.1`)** is a **zero-dependency** (`0 node_modules`, pure CommonJS) extension + Pro Kit with a built-in **3-Step Getting Started Walkthrough** that runs strictly inside your IDE and local CI pipeline.
 
-### What You Get Immediately (`v0.2.0`)
-1. **1-Click MCP Config Generator (`.vscode/mcp.json`, Cursor, Claude Desktop, Windsurf)**:
+### What You Get Immediately (`v0.2.1`)
+1. **Native 3-Step First-Install Walkthrough (`NEW in v0.2.1`)**: Guides you through scanning your workspace locally, generating `.vscode/mcp.json`, and exporting White-Label SARIF/HTML compliance briefs in 60 seconds.
+2. **1-Click MCP Config Generator (`.vscode/mcp.json`, Cursor, Claude Desktop, Windsurf)**:
    - Pre-wired with **23 live Apify Hosted & 11 zero-install `uvx` stdio MCP servers** (`live-23`, `uvx-11`, `core-22`, `all-24`, `devtools-devsecops` incl. **Container Image OSV DockerHub** & **RDAP ASN/BGP**, `regulatory-compliance`, `market-research`).
    - Safe credential placeholders (`${input:apify-token}`, `${env:APIFY_TOKEN}`) — never commits raw keys.
-2. **OpenAPI 3.x / Swagger 2.0 Breaking-Change & Schema Diff Audit**:
+3. **OpenAPI 3.x / Swagger 2.0 Breaking-Change & Schema Diff Audit**:
    - Local `$ref` and `allOf` resolution across JSON & YAML specs.
    - Line-mapped **VS Code Diagnostics** in your Problems panel + Markdown migration brief.
-3. **Offline Dockerfile Supply-Chain Hygiene Audit (`NEW in v0.2.0`)**:
+4. **Offline Dockerfile Supply-Chain Hygiene Audit**:
    - Scans `Dockerfile`, `Dockerfile.*`, and `*.dockerfile` locally across 6 DevSecOps rules (`DOCKER-UNPINNED-IMAGE`, `DOCKER-ROOT-USER`, `DOCKER-PIPE-TO-SHELL`, `DOCKER-HARDCODED-SECRET`, `DOCKER-ADD-REMOTE-URL`, `DOCKER-CHMOD-777`) with `# devpulse-ignore` support and native **SARIF 2.1.0** output.
-4. **CSP & HTTP Security Headers (`_headers` / `vercel.json`) `A+`–`F` Grader + AI-Readiness & Secret-Leak Scanner**:
+5. **CSP & HTTP Security Headers (`_headers` / `vercel.json`) `A+`–`F` Grader + AI-Readiness & Secret-Leak Scanner**:
    - Grades 7 HTTP security header categories with hardened fixes, validates `llms.txt` & 14 AI crawlers in `robots.txt`, and catches embedded tokens/keys offline.
-5. **Pro Kit Unlocks (`$29` Solo / `$59` Team 5-Seat · One-Time, `$0/mo`)**:
+6. **Pro Kit Unlocks (`$29` Solo / `$59` Team 5-Seat · One-Time, `$0/mo`)**:
    - White-Label HTML & Markdown Guardian Briefings, native **OASIS SARIF 2.1.0** export for GitHub Code Scanning, GitHub Actions `allengoldon/devpulse-ai-ready-pr-gate@v1` workflow templates, and 100% offline FNV-1a license verification (`DEVP-PRO-XXXX-XXXX-CCCC`).
    - **Save 60%+ With All-Access Bundle (`$99/$149`):** [DevPulse All-Access Bundle](https://havsoul.gumroad.com/l/devpulse-all-access-bundle)
 

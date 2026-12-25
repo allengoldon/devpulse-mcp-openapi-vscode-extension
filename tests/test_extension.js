@@ -152,6 +152,7 @@
     };
 
     var openedUrls = [];
+    var executedCommands = [];
     var nextWarnChoice = null;
 
     var vscodeMock = {
@@ -214,6 +215,11 @@
         registerCommand: function (id, fn) {
           registeredCommands[id] = fn;
           return { dispose: function () {} };
+        },
+        executeCommand: function (id) {
+          var args = Array.prototype.slice.call(arguments, 1);
+          executedCommands.push({ id: id, args: args });
+          return Promise.resolve(true);
         }
       },
       _testInspect: {
@@ -225,6 +231,7 @@
         errMsgs: errMsgs,
         openedDocs: openedDocs,
         openedUrls: openedUrls,
+        executedCommands: executedCommands,
         setNextWarnChoice: function (c) { nextWarnChoice = c; }
       }
     };
@@ -647,11 +654,51 @@
       })
       .then(function (exported) {
         assert(exported && exported.ok, "Pro briefing exports with Dockerfile findings");
-        assertEqual(exported.sarif.runs[0].tool.driver.version, "0.2.0", "SARIF tool version bumped to 0.2.0");
+        assertEqual(exported.sarif.runs[0].tool.driver.version, "0.2.1", "SARIF tool version bumped to 0.2.1");
         var sarifRules = exported.sarif.runs[0].results.map(function (r) { return r.ruleId; });
         assert(sarifRules.indexOf("DOCKER-UNPINNED-IMAGE") !== -1, "SARIF contains DOCKER-UNPINNED-IMAGE");
         assert(sarifRules.indexOf("DOCKER-HARDCODED-SECRET") !== -1, "SARIF contains DOCKER-HARDCODED-SECRET");
         assert(exported.html.indexOf("Dockerfile") !== -1, "White-Label HTML includes Dockerfile section");
+      })
+      .catch(function (e) { asyncErrors.push(e); });
+
+    if (asyncErrors.length > 0) {
+      throw asyncErrors[0];
+    }
+  });
+
+  test("9_native_walkthrough_command_and_sidebar_entry_v021", function () {
+    var env = loadModulesForTest({});
+    var context = {
+      subscriptions: [],
+      globalState: {
+        _store: {},
+        get: function (k, d) { return Object.prototype.hasOwnProperty.call(this._store, k) ? this._store[k] : d; },
+        update: function (k, v) { this._store[k] = v; return Promise.resolve(); }
+      }
+    };
+    var ctrl = env.Extension.activate(context);
+    var cmds = env.vscode._testInspect.commands;
+    assert(typeof cmds["devpulse.openWalkthrough"] === "function", "openWalkthrough command registered");
+
+    var summaryItems = env.vscode._testInspect.treeProviders["devpulse.guardianSummary"].getChildren();
+    var hasWalkthroughNode = summaryItems.some(function (it) {
+      return it.command && it.command.command === "devpulse.openWalkthrough";
+    });
+    assert(hasWalkthroughNode, "Summary sidebar includes Getting Started 3-Step Walkthrough entry");
+
+    var asyncErrors = [];
+    ctrl.commands.openWalkthrough()
+      .then(function (res) {
+        assert(res && res.ok && res.executed, "openWalkthrough executes workbench command");
+        assertEqual(
+          res.walkthroughId,
+          "devpulse-labs.devpulse-mcp-openapi-guardian#devpulse.gettingStarted",
+          "exact walkthrough reference id"
+        );
+        var execs = env.vscode._testInspect.executedCommands;
+        assertEqual(execs.length, 1, "workbench.action.openWalkthrough invoked once");
+        assertEqual(execs[0].id, "workbench.action.openWalkthrough", "correct VS Code walkthrough command");
       })
       .catch(function (e) { asyncErrors.push(e); });
 

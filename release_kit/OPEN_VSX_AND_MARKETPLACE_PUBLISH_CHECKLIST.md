@@ -1,6 +1,6 @@
 # Open VSX & VS Code Marketplace One-Click Publish Checklist
 
-> Artifact: `dist/devpulse-mcp-openapi-guardian-0.2.0.vsix` · Publisher: `devpulse-labs` · Repo: `https://github.com/allengoldon/devpulse-mcp-openapi-vscode-extension`
+> Artifact: `dist/devpulse-mcp-openapi-guardian-0.2.1.vsix` · Publisher: `devpulse-labs` · Repo: `https://github.com/allengoldon/devpulse-mcp-openapi-vscode-extension`
 
 ---
 
@@ -9,12 +9,13 @@
 From `devpulse-mcp-openapi-vscode-extension/`:
 
 ```bash
+python3 -B scripts/build_dist.py --preflight
 python3 -B scripts/build_dist.py
 python3 -B -m unittest discover -s tests -t tests -v
 ```
 
 Confirm:
-- `dist/devpulse-mcp-openapi-guardian-0.2.0.vsix` is built cleanly (`0` external `node_modules`).
+- `dist/devpulse-mcp-openapi-guardian-0.2.1.vsix` is built cleanly (`0` external `node_modules`).
 - `dist/SHA256SUMS.txt` matches `.vsix` and Pro Kit `.zip`.
 - `package.json` `homepage` and `repository.url` both point to `https://github.com/allengoldon/devpulse-mcp-openapi-vscode-extension`.
 
@@ -36,7 +37,7 @@ Confirm:
 npx --yes ovsx create-namespace devpulse-labs -p "$OVSX_PAT"
 
 # Publish pre-built VSIX
-npx --yes ovsx publish dist/devpulse-mcp-openapi-guardian-0.2.0.vsix -p "$OVSX_PAT"
+npx --yes ovsx publish dist/devpulse-mcp-openapi-guardian-0.2.1.vsix -p "$OVSX_PAT"
 ```
 - Verify live listing: `https://open-vsx.org/extension/devpulse-labs/devpulse-mcp-openapi-guardian`
 
@@ -58,7 +59,7 @@ npx --yes ovsx publish dist/devpulse-mcp-openapi-guardian-0.2.0.vsix -p "$OVSX_P
 ### B. One-Command VSIX Publish
 ```bash
 npx --yes @vscode/vsce publish \
-  --packagePath dist/devpulse-mcp-openapi-guardian-0.2.0.vsix \
+  --packagePath dist/devpulse-mcp-openapi-guardian-0.2.1.vsix \
   -p "$VSCE_PAT"
 ```
 - Verify live listing: `https://marketplace.visualstudio.com/items?itemName=devpulse-labs.devpulse-mcp-openapi-guardian`
@@ -66,5 +67,5 @@ npx --yes @vscode/vsce publish \
 ---
 
 ## 4. Post-Publish Checks
-- Install from Marketplace / Open VSX inside VS Code / Cursor / Windsurf and verify **`DevPulse: Upgrade to Pro ($29 Solo / $59 Team)`** opens `https://havsoul.gumroad.com/l/devpulse-mcp-openapi-guardian-pro`.
-- Confirm GitHub Release `v0.2.0` at `https://github.com/allengoldon/devpulse-mcp-openapi-vscode-extension/releases` hosts both `devpulse-mcp-openapi-guardian-0.2.0.vsix` and `dist/SHA256SUMS.txt`.
+- Install from Marketplace / Open VSX inside VS Code / Cursor / Windsurf and verify the 3-step Getting Started Walkthrough opens cleanly and **`DevPulse: Upgrade to Pro ($29 Solo / $59 Team)`** opens `https://havsoul.gumroad.com/l/devpulse-mcp-openapi-guardian-pro`.
+- Confirm GitHub Release `v0.2.1` at `https://github.com/allengoldon/devpulse-mcp-openapi-vscode-extension/releases` hosts both `devpulse-mcp-openapi-guardian-0.2.1.vsix` and `dist/SHA256SUMS.txt`.

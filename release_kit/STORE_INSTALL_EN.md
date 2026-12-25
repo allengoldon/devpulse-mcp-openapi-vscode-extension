@@ -5,19 +5,20 @@
 ### Option A — CLI Install (Recommended)
 ```bash
 # VS Code
-code --install-extension devpulse-mcp-openapi-guardian-0.1.0.vsix
+code --install-extension devpulse-mcp-openapi-guardian-0.2.1.vsix
 
 # Cursor
-cursor --install-extension devpulse-mcp-openapi-guardian-0.1.0.vsix
+cursor --install-extension devpulse-mcp-openapi-guardian-0.2.1.vsix
 
 # Windsurf
-windsurf --install-extension devpulse-mcp-openapi-guardian-0.1.0.vsix
+windsurf --install-extension devpulse-mcp-openapi-guardian-0.2.1.vsix
 ```
 
 ### Option B — Graphical Install
 1. Open the **Extensions** sidebar (`Cmd+Shift+X` on macOS, `Ctrl+Shift+X` on Windows/Linux).
 2. Click the **`...`** menu at the top-right of the Extensions pane.
-3. Choose **Install from VSIX...** and select `devpulse-mcp-openapi-guardian-0.1.0.vsix`.
+3. Choose **Install from VSIX...** and select `devpulse-mcp-openapi-guardian-0.2.1.vsix`.
+4. Follow the built-in **3-Step Getting Started Walkthrough** (or run **`DevPulse: Open 3-Step Getting Started Walkthrough`** anytime).
 
 ---
 
@@ -25,7 +26,7 @@ windsurf --install-extension devpulse-mcp-openapi-guardian-0.1.0.vsix
 
 1. Press `Cmd+Shift+P` / `Ctrl+Shift+P` and run **`DevPulse: Generate MCP Config`**.
 2. Choose your target (`VS Code`, `Cursor`, `Claude Desktop`, `Windsurf`, or `All 4 Clients`).
-3. Choose a preset (`Core 22 Apify/uvx Servers`, `All 24 Servers`, `9 Zero-Install uvx Stdio Servers`, or a domain pack).
+3. Choose a preset (`All 23 Live Apify Hosted MCPs`, `Core 22 Apify/uvx Servers`, `All 24 Canonical Servers`, `11 Zero-Install uvx Stdio Servers`, or a domain pack).
 4. Set `APIFY_TOKEN` in your local shell environment (`export APIFY_TOKEN=...`) when using Hosted Apify endpoints, or run `uvx` locally for stdio servers.
 
 ---

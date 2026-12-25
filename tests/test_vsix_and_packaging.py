@@ -38,20 +38,30 @@ class TestDevPulseVsCodeExtensionAndPackaging(unittest.TestCase):
             0,
             msg=f"JS suite failed via {runtime_kind}:\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}",
         )
-        self.assertIn("SUMMARY: passed=8 failed=0", proc.stdout)
+        self.assertIn("SUMMARY: passed=9 failed=0", proc.stdout)
 
     def test_zero_external_npm_dependencies_and_manifest(self) -> None:
         pkg = build_dist.validate_package_json()
+        preflight = build_dist.run_marketplace_preflight(pkg)
+        self.assertEqual(preflight["status"], "PASS")
+        self.assertEqual(preflight["version"], "0.2.1")
+        self.assertEqual(preflight["walkthrough_steps"], 3)
         self.assertFalse(pkg.get("dependencies"))
         self.assertFalse((PROJECT_ROOT / "node_modules").exists())
         self.assertEqual(pkg["main"], "./extension.js")
+        self.assertEqual(pkg["version"], "0.2.1")
+        self.assertEqual(pkg["galleryBanner"], {"color": "#0f172a", "theme": "dark"})
         self.assertEqual(pkg["homepage"], "https://github.com/allengoldon/devpulse-mcp-openapi-vscode-extension")
         self.assertEqual(pkg["repository"]["url"], "https://github.com/allengoldon/devpulse-mcp-openapi-vscode-extension")
-        self.assertGreaterEqual(len(pkg["activationEvents"]), 7)
+        self.assertGreaterEqual(len(pkg["activationEvents"]), 8)
         cmd_ids = [c["command"] for c in pkg["contributes"]["commands"]]
-        self.assertGreaterEqual(len(cmd_ids), 7)
+        self.assertGreaterEqual(len(cmd_ids), 8)
         self.assertIn("devpulse.upgradeToPro", cmd_ids)
+        self.assertIn("devpulse.openWalkthrough", cmd_ids)
         self.assertIn("devpulse-guardian", [v["id"] for v in pkg["contributes"]["viewsContainers"]["activitybar"]])
+        walkthroughs = pkg["contributes"]["walkthroughs"]
+        self.assertEqual(walkthroughs[0]["id"], "devpulse.gettingStarted")
+        self.assertEqual(len(walkthroughs[0]["steps"]), 3)
 
     def test_pure_python_png_asset_dimensions(self) -> None:
         self.assertEqual(build_dist.read_png_dimensions(PROJECT_ROOT / "assets" / "icon.png"), (128, 128))
@@ -74,11 +84,16 @@ class TestDevPulseVsCodeExtensionAndPackaging(unittest.TestCase):
         ja_guide = (RELEASE_DIR / "STORE_INSTALL_JA.md").read_text(encoding="utf-8")
         de_guide = (RELEASE_DIR / "STORE_INSTALL_DE.md").read_text(encoding="utf-8")
         publish_checklist = (RELEASE_DIR / "OPEN_VSX_AND_MARKETPLACE_PUBLISH_CHECKLIST.md").read_text(encoding="utf-8")
+        quick_3min = (RELEASE_DIR / "OPEN_VSX_AND_VS_MARKETPLACE_3MIN_GUIDE.md").read_text(encoding="utf-8")
         self.assertIn("--install-extension", en_guide)
+        self.assertIn("devpulse-mcp-openapi-guardian-0.2.1.vsix", en_guide)
+        self.assertIn("devpulse-mcp-openapi-guardian-0.2.1.vsix", ja_guide)
+        self.assertIn("devpulse-mcp-openapi-guardian-0.2.1.vsix", de_guide)
         self.assertRegex(ja_guide, r"[\u3040-\u30ff\u4e00-\u9fff]")
         self.assertRegex(de_guide, r"[äöüÄÖÜß]")
-        for tok in ("ovsx", "vsce", "OVSX_PAT", "VSCE_PAT", "devpulse-mcp-openapi-guardian-0.2.0.vsix"):
+        for tok in ("ovsx", "vsce", "OVSX_PAT", "VSCE_PAT", "devpulse-mcp-openapi-guardian-0.2.1.vsix"):
             self.assertIn(tok, publish_checklist)
+            self.assertIn(tok, quick_3min)
 
         gumroad_url = "https://havsoul.gumroad.com/l/devpulse-mcp-openapi-guardian-pro"
         self.assertIn(gumroad_url, (PROJECT_ROOT / "src" / "analyzer.js").read_text(encoding="utf-8"))
@@ -139,6 +154,9 @@ class TestDevPulseVsCodeExtensionAndPackaging(unittest.TestCase):
                 "extension/src/analyzer.js",
                 "extension/assets/icon.png",
                 "extension/assets/sidebar-icon.svg",
+                "extension/walkthrough/step1-scan.md",
+                "extension/walkthrough/step2-mcp.md",
+                "extension/walkthrough/step3-pro.md",
                 "extension/README.md",
                 "extension/CHANGELOG.md",
                 "extension/LICENSE",

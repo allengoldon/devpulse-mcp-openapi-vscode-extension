@@ -28,15 +28,18 @@ Keep your API contracts safe, your Dockerfiles hardened against supply-chain dri
    - Grades Cloudflare/Netlify `_headers`, `vercel.json`, and `headers.txt` across 7 security header categories (`Content-Security-Policy`, `Strict-Transport-Security`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `COOP/CORP`).
    - Flags `'unsafe-inline'`, `'unsafe-eval'`, wildcard `*`, and missing HSTS directly on the offending line.
 
-4. **Offline Dockerfile Supply-Chain Hygiene Audit (`v0.2.0`)**
+4. **Offline Dockerfile Supply-Chain Hygiene Audit (`v0.2.0+`)**
    - Automatically scans `Dockerfile`, `Dockerfile.*`, and `*.dockerfile` locally with zero network calls across 6 rules: `DOCKER-UNPINNED-IMAGE` (`:latest` / missing digest), `DOCKER-ROOT-USER`, `DOCKER-PIPE-TO-SHELL` (`curl|sh`), `DOCKER-HARDCODED-SECRET` (`ENV`/`ARG` literals), `DOCKER-ADD-REMOTE-URL`, and `DOCKER-CHMOD-777`, with `# devpulse-ignore` support.
    - Emits line-mapped IDE Diagnostics and native **SARIF 2.1.0** findings for GitHub Code Scanning.
 
-5. **AI-Readiness (`llms.txt` & `robots.txt`) + Secret-Leak Scanner**
+5. **Native 3-Step Getting Started Walkthrough (`NEW in v0.2.1`)**
+   - Opens right inside VS Code, Cursor, and Windsurf on first install (or via **`DevPulse: Open 3-Step Getting Started Walkthrough`**): Step 1 scans your repo locally, Step 2 scaffolds `.vscode/mcp.json`, Step 3 previews White-Label HTML/PDF & SARIF deliverables and offline Pro activation.
+
+6. **AI-Readiness (`llms.txt` & `robots.txt`) + Secret-Leak Scanner**
    - Validates `llms.txt` (`# H1`, `> summary`, `## sections`, Markdown links) and checks `robots.txt` across 14 AI search & training crawlers (`OAI-SearchBot`, `PerplexityBot`, `Claude-SearchBot`, `GPTBot`, `ClaudeBot`, etc.).
    - Scans workspace files locally for embedded private keys, AWS/GitHub/OpenAI/Stripe/Google/Apify/Slack tokens.
 
-6. **Gumroad Pro Kit (`$29` Solo Dev / `$59` Team Commercial)**
+7. **Gumroad Pro Kit (`$29` Solo Dev / `$59` Team Commercial)**
    - Live Pro Checkout & License Portal: [https://havsoul.gumroad.com/l/devpulse-mcp-openapi-guardian-pro](https://havsoul.gumroad.com/l/devpulse-mcp-openapi-guardian-pro) (also runnable via **`DevPulse: Upgrade to Pro`** inside the IDE).
    - Offline FNV-1a license verification (`DEVP-PRO-XXXX-XXXX-CCCC`).
    - Unlocks **White-Label HTML & Markdown Guardian Briefings**, **SARIF 2.1.0** export for GitHub Code Scanning, **CI/CD GitHub Actions workflow templates**, and custom `{{token}}` release-note templates.
@@ -48,11 +51,11 @@ Keep your API contracts safe, your Dockerfiles hardened against supply-chain dri
 - **Source Repository & Releases**: [https://github.com/allengoldon/devpulse-mcp-openapi-vscode-extension](https://github.com/allengoldon/devpulse-mcp-openapi-vscode-extension)
 
 ```bash
-# Install the local VSIX (v0.2.0) in VS Code, Cursor, or Windsurf
-code --install-extension dist/devpulse-mcp-openapi-guardian-0.2.0.vsix
+# Install the local VSIX (v0.2.1) in VS Code, Cursor, or Windsurf
+code --install-extension dist/devpulse-mcp-openapi-guardian-0.2.1.vsix
 # or in Cursor / Windsurf:
-cursor --install-extension dist/devpulse-mcp-openapi-guardian-0.2.0.vsix
-windsurf --install-extension dist/devpulse-mcp-openapi-guardian-0.2.0.vsix
+cursor --install-extension dist/devpulse-mcp-openapi-guardian-0.2.1.vsix
+windsurf --install-extension dist/devpulse-mcp-openapi-guardian-0.2.1.vsix
 ```
 
-Then open the **DevPulse Guardian** Activity Bar view or press `Cmd/Ctrl+Shift+P` and run **`DevPulse: Run Full Workspace Guardian Audit`**.
+Then follow the built-in **3-Step Getting Started Walkthrough** (or open the **DevPulse Guardian** Activity Bar view / run **`DevPulse: Run Full Workspace Guardian Audit`**).

@@ -3,9 +3,11 @@
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import os
+import re
 import shutil
 import struct
 import subprocess
@@ -18,7 +20,7 @@ from typing import Any, Dict, List, Tuple
 ROOT_DIR = Path(__file__).resolve().parent.parent
 SCRIPTS_DIR = ROOT_DIR / "scripts"
 DIST_DIR = ROOT_DIR / "dist"
-FIXED_ZIP_DT = (2026, 12, 11, 0, 0, 0)
+FIXED_ZIP_DT = (2026, 12, 25, 0, 0, 0)
 
 EXTENSION_FILES = (
     "package.json",
@@ -26,9 +28,42 @@ EXTENSION_FILES = (
     "src/analyzer.js",
     "assets/icon.png",
     "assets/sidebar-icon.svg",
+    "walkthrough/step1-scan.md",
+    "walkthrough/step2-mcp.md",
+    "walkthrough/step3-pro.md",
     "README.md",
     "CHANGELOG.md",
     "LICENSE",
+)
+
+ALLOWED_MARKETPLACE_CATEGORIES = {
+    "Programming Languages",
+    "Snippets",
+    "Linters",
+    "Themes",
+    "Debuggers",
+    "Formatters",
+    "Keymaps",
+    "SCM Providers",
+    "Other",
+    "Extension Packs",
+    "Language Packs",
+    "Data Science",
+    "Machine Learning",
+    "Visualization",
+    "Notebooks",
+    "Education",
+    "Testing",
+    "Chat",
+    "AI",
+}
+
+FORBIDDEN_README_TOKENS = (
+    "cr" + "eem.io",
+    "openapi-payload-diff-" + "inspector-pro",
+    "/guides/github-actions-sarif-pr-gate",
+    "/guides/cisa-kev-sbom-soc2-checklist",
+    "/guides/llms-txt-geo-audit-checklist",
 )
 
 
@@ -115,6 +150,152 @@ def validate_package_json() -> Dict[str, Any]:
     return pkg
 
 
+def run_marketplace_preflight(pkg: Dict[str, Any] | None = None) -> Dict[str, Any]:
+    """Validate Open VSX & Visual Studio Marketplace pre-publish contract."""
+    pkg = pkg or validate_package_json()
+    errors: List[str] = []
+    version = str(pkg["version"])
+    name = str(pkg["name"])
+    expected_vsix = f"{name}-{version}.vsix"
+
+    # 1. Icon check (128x128 PNG, <= 1 MB)
+    icon_rel = str(pkg.get("icon", ""))
+    icon_path = ROOT_DIR / icon_rel
+    if not icon_path.is_file():
+        errors.append(f"Missing icon file: {icon_rel}")
+    else:
+        dims = read_png_dimensions(icon_path)
+        if dims != (128, 128):
+            errors.append(f"Icon dimensions {dims} != (128, 128)")
+        if icon_path.stat().st_size > 1024 * 1024:
+            errors.append(f"Icon exceeds 1MB Marketplace limit: {icon_path.stat().st_size}")
+
+    # 2. Categories & keywords
+    categories = pkg.get("categories", [])
+    if not isinstance(categories, list) or not categories:
+        errors.append("package.json categories must be a non-empty list")
+    else:
+        invalid_cats = [c for c in categories if c not in ALLOWED_MARKETPLACE_CATEGORIES]
+        if invalid_cats:
+            errors.append(f"Invalid Marketplace categories: {invalid_cats}")
+
+    keywords = pkg.get("keywords", [])
+    if not isinstance(keywords, list) or not (1 <= len(keywords) <= 30):
+        errors.append(f"package.json keywords must contain 1..30 items, got {len(keywords) if isinstance(keywords, list) else type(keywords)}")
+    elif len(set(keywords)) != len(keywords):
+        errors.append("package.json keywords contains duplicate entries")
+
+    # 3. galleryBanner
+    banner = pkg.get("galleryBanner")
+    if not isinstance(banner, dict):
+        errors.append("package.json missing galleryBanner object")
+    else:
+        color = str(banner.get("color", ""))
+        theme = str(banner.get("theme", ""))
+        if not re.fullmatch(r"#[0-9a-fA-F]{6}", color):
+            errors.append(f"galleryBanner.color must be #RRGGBB hex, got {color!r}")
+        if theme not in ("dark", "light"):
+            errors.append(f"galleryBanner.theme must be 'dark' or 'light', got {theme!r}")
+
+    # 4. License, URLs, CHANGELOG
+    license_path = ROOT_DIR / "LICENSE"
+    if not license_path.is_file() or license_path.stat().st_size == 0:
+        errors.append("Missing or empty LICENSE file")
+
+    for url_label, url_val in (
+        ("homepage", pkg.get("homepage", "")),
+        ("repository.url", pkg.get("repository", {}).get("url", "")),
+        ("bugs.url", pkg.get("bugs", {}).get("url", "")),
+    ):
+        if not isinstance(url_val, str) or not url_val.startswith("https://"):
+            errors.append(f"package.json {url_label} must be an https:// URL, got {url_val!r}")
+
+    changelog_path = ROOT_DIR / "CHANGELOG.md"
+    if not changelog_path.is_file():
+        errors.append("Missing CHANGELOG.md")
+    else:
+        changelog_text = changelog_path.read_text(encoding="utf-8")
+        if f"## [{version}]" not in changelog_text:
+            errors.append(f"CHANGELOG.md missing heading '## [{version}]'")
+
+    # 5. README zero dead relative links & zero forbidden legacy slugs
+    readme_path = ROOT_DIR / "README.md"
+    if not readme_path.is_file() or readme_path.stat().st_size == 0:
+        errors.append("Missing or empty README.md")
+    else:
+        readme_text = readme_path.read_text(encoding="utf-8")
+        readme_low = readme_text.lower()
+        for bad_tok in FORBIDDEN_README_TOKENS:
+            if bad_tok in readme_low:
+                errors.append(f"README.md contains forbidden/dead token: {bad_tok}")
+        if expected_vsix not in readme_text:
+            errors.append(f"README.md does not reference current VSIX {expected_vsix}")
+        for rel_target in re.findall(r"\]\((?!https?://|#|mailto:)([^)]+)\)", readme_text):
+            cleaned = rel_target.split("#", 1)[0].strip()
+            if cleaned and not (ROOT_DIR / cleaned).exists():
+                errors.append(f"README.md broken relative link: {rel_target}")
+
+    # 6. Native contributes.walkthroughs validation
+    contributes = pkg.get("contributes", {})
+    declared_cmds = {c["command"] for c in contributes.get("commands", []) if isinstance(c, dict) and c.get("command")}
+    walkthroughs = contributes.get("walkthroughs", [])
+    if not isinstance(walkthroughs, list) or not walkthroughs:
+        errors.append("package.json missing contributes.walkthroughs")
+    else:
+        steps = walkthroughs[0].get("steps", [])
+        if len(steps) < 3:
+            errors.append(f"Expected >= 3 walkthrough steps, got {len(steps)}")
+        for step in steps:
+            media_md = step.get("media", {}).get("markdown", "")
+            if not media_md:
+                errors.append(f"Walkthrough step {step.get('id')} missing media.markdown")
+            else:
+                if not (ROOT_DIR / media_md).is_file():
+                    errors.append(f"Missing walkthrough media file: {media_md}")
+                if media_md not in EXTENSION_FILES:
+                    errors.append(f"Walkthrough media file not listed in EXTENSION_FILES: {media_md}")
+            desc = str(step.get("description", ""))
+            for cmd_ref in re.findall(r"command:([A-Za-z0-9_.-]+)", desc):
+                if cmd_ref not in declared_cmds:
+                    errors.append(f"Walkthrough step {step.get('id')} references undeclared command: {cmd_ref}")
+            for ev in step.get("completionEvents", []):
+                if isinstance(ev, str) and ev.startswith("onCommand:"):
+                    cmd_id = ev.split(":", 1)[1]
+                    if cmd_id not in declared_cmds:
+                        errors.append(f"Walkthrough completionEvent references undeclared command: {cmd_id}")
+
+    # 7. Release kit docs version parity (zero stale 0.1.0 / mismatched VSIX refs)
+    release_docs = (
+        "release_kit/GUMROAD_LISTING.md",
+        "release_kit/OPEN_VSX_AND_MARKETPLACE_PUBLISH_CHECKLIST.md",
+        "release_kit/OPEN_VSX_AND_VS_MARKETPLACE_3MIN_GUIDE.md",
+        "release_kit/STORE_INSTALL_EN.md",
+        "release_kit/STORE_INSTALL_JA.md",
+        "release_kit/STORE_INSTALL_DE.md",
+    )
+    for rel_doc in release_docs:
+        doc_path = ROOT_DIR / rel_doc
+        if not doc_path.is_file():
+            errors.append(f"Missing release_kit doc: {rel_doc}")
+            continue
+        doc_txt = doc_path.read_text(encoding="utf-8")
+        if expected_vsix not in doc_txt:
+            errors.append(f"{rel_doc} does not reference {expected_vsix}")
+
+    if errors:
+        raise ValueError("Marketplace preflight failed:\n- " + "\n- ".join(errors))
+
+    return {
+        "status": "PASS",
+        "version": version,
+        "vsix_expected": expected_vsix,
+        "categories_count": len(categories),
+        "keywords_count": len(keywords),
+        "walkthrough_steps": len(walkthroughs[0]["steps"]),
+        "gallery_banner": banner,
+    }
+
+
 def _xml_escape(text: str) -> str:
     return (
         str(text)
@@ -153,6 +334,9 @@ def build_vsix_manifest_xml(pkg: Dict[str, Any]) -> bytes:
     categories = _xml_escape(",".join(pkg.get("categories", [])))
     repo_url = _xml_escape(pkg.get("repository", {}).get("url", ""))
     bugs_url = _xml_escape(pkg.get("bugs", {}).get("url", ""))
+    banner = pkg.get("galleryBanner", {})
+    banner_color = _xml_escape(banner.get("color", "#0f172a"))
+    banner_theme = _xml_escape(banner.get("theme", "dark"))
 
     xml = f"""<?xml version="1.0" encoding="utf-8"?>
 <PackageManifest Version="2.0.0" xmlns="http://schemas.microsoft.com/developer/vsx-schema/2011" xmlns:d="http://schemas.microsoft.com/developer/vsx-schema-design/2011">
@@ -170,8 +354,8 @@ def build_vsix_manifest_xml(pkg: Dict[str, Any]) -> bytes:
       <Property Id="Microsoft.VisualStudio.Code.ExtensionKind" Value="ui,workspace" />
       <Property Id="Microsoft.VisualStudio.Services.Links.Source" Value="{repo_url}" />
       <Property Id="Microsoft.VisualStudio.Services.Links.Support" Value="{bugs_url}" />
-      <Property Id="Microsoft.VisualStudio.Services.Branding.Color" Value="#0f172a" />
-      <Property Id="Microsoft.VisualStudio.Services.Branding.Theme" Value="dark" />
+      <Property Id="Microsoft.VisualStudio.Services.Branding.Color" Value="{banner_color}" />
+      <Property Id="Microsoft.VisualStudio.Services.Branding.Theme" Value="{banner_theme}" />
     </Properties>
     <License>extension/LICENSE</License>
     <Icon>extension/assets/icon.png</Icon>
@@ -237,7 +421,7 @@ jobs:
 """
 
 
-def build_pro_activation_doc(version: str = "0.2.0") -> str:
+def build_pro_activation_doc(version: str = "0.2.1") -> str:
     return f"""# DevPulse Guardian Pro Kit Activation ($29 Solo / $59 Team)
 
 1. Install `devpulse-mcp-openapi-guardian-{version}.vsix` in VS Code, Cursor, or Windsurf.
@@ -266,6 +450,7 @@ def build_all() -> Dict[str, Any]:
         raise ValueError(f"Expected 600x600 thumb_gumroad_600x600.png, got {thumb_dims}")
 
     pkg = validate_package_json()
+    preflight = run_marketplace_preflight(pkg)
     version = pkg["version"]
     name = pkg["name"]
 
@@ -348,6 +533,7 @@ def build_all() -> Dict[str, Any]:
         "publisher": pkg["publisher"],
         "version": version,
         "zero_runtime_dependencies": True,
+        "marketplace_preflight": preflight,
         "vsix_file": vsix_name,
         "vsix_sha256": vsix_sha256,
         "vsix_size_bytes": len(vsix_bytes),
@@ -367,10 +553,20 @@ def build_all() -> Dict[str, Any]:
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description="Build & preflight-validate DevPulse VS Code Extension VSIX + Pro Kit")
+    parser.add_argument("--preflight", action="store_true", help="Run Open VSX & VS Marketplace preflight checks only")
+    args = parser.parse_args()
+
+    if args.preflight:
+        report = run_marketplace_preflight()
+        print(json.dumps(report, indent=2))
+        return 0
+
     manifest = build_all()
     print(
         f"Built {manifest['vsix_file']} ({manifest['vsix_size_bytes']} B, sha256={manifest['vsix_sha256'][:12]}...) "
-        f"+ {manifest['bundle_file']} ({manifest['bundle_size_bytes']} B, sha256={manifest['bundle_sha256'][:12]}...)"
+        f"+ {manifest['bundle_file']} ({manifest['bundle_size_bytes']} B, sha256={manifest['bundle_sha256'][:12]}...) "
+        f"[preflight={manifest['marketplace_preflight']['status']}]"
     )
     return 0
 

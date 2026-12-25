@@ -2,10 +2,15 @@
   "name": "devpulse-mcp-openapi-guardian",
   "displayName": "DevPulse MCP, OpenAPI Diff & AI-Ready Guardian",
   "description": "Zero-dependency VS Code, Cursor & Windsurf Guardian: 1-click .vscode/mcp.json & Cursor/Claude configs (23 live Apify Hosted + 11 uvx MCPs), OpenAPI 3.x breaking-change diff, Dockerfile supply-chain audit, CSP A+-F grading, llms.txt/robots.txt AI-readiness & SARIF 2.1.0 export.",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "publisher": "devpulse-labs",
   "license": "MIT",
   "icon": "assets/icon.png",
+  "qna": "marketplace",
+  "galleryBanner": {
+    "color": "#0f172a",
+    "theme": "dark"
+  },
   "homepage": "https://github.com/allengoldon/devpulse-mcp-openapi-vscode-extension",
   "repository": {
     "type": "git",
@@ -48,6 +53,7 @@
     "onCommand:devpulse.activateProLicense",
     "onCommand:devpulse.exportProBriefing",
     "onCommand:devpulse.upgradeToPro",
+    "onCommand:devpulse.openWalkthrough",
     "workspaceContains:**/openapi*.json",
     "workspaceContains:**/openapi*.yaml",
     "workspaceContains:**/openapi*.yml",
@@ -102,6 +108,58 @@
         "title": "Upgrade to Pro ($29 Solo / $59 Team)",
         "category": "DevPulse",
         "icon": "$(rocket)"
+      },
+      {
+        "command": "devpulse.openWalkthrough",
+        "title": "Open 3-Step Getting Started Walkthrough",
+        "category": "DevPulse",
+        "icon": "$(book)"
+      }
+    ],
+    "walkthroughs": [
+      {
+        "id": "devpulse.gettingStarted",
+        "title": "Get Started with DevPulse Workspace Guardian",
+        "description": "Scan OpenAPI, Dockerfiles & CSP headers locally, generate .vscode/mcp.json for 23 Apify + 11 uvx MCP servers, and preview White-Label SARIF/HTML compliance reports.",
+        "steps": [
+          {
+            "id": "devpulse.step.scanWorkspace",
+            "title": "1. Scan OpenAPI, Dockerfiles, CSP Headers & Secrets",
+            "description": "Run a 100% local, zero-network Guardian audit across OpenAPI 3.x specs, Dockerfiles, `_headers`/`vercel.json`, `llms.txt`/`robots.txt`, and hardcoded secrets.\n[Run Full Workspace Guardian Audit](command:devpulse.runFullGuardianScan)",
+            "media": {
+              "markdown": "walkthrough/step1-scan.md"
+            },
+            "completionEvents": [
+              "onCommand:devpulse.runFullGuardianScan",
+              "onCommand:devpulse.auditWorkspaceSecurity",
+              "onCommand:devpulse.auditOpenApiDiff"
+            ]
+          },
+          {
+            "id": "devpulse.step.generateMcp",
+            "title": "2. Generate .vscode/mcp.json (23 Apify + 11 uvx MCPs)",
+            "description": "Scaffold safe token-placeholder MCP configs for VS Code, Cursor, Claude Desktop, or Windsurf in one click — zero plaintext secrets on disk.\n[Generate MCP Config](command:devpulse.generateMcpConfig)",
+            "media": {
+              "markdown": "walkthrough/step2-mcp.md"
+            },
+            "completionEvents": [
+              "onCommand:devpulse.generateMcpConfig"
+            ]
+          },
+          {
+            "id": "devpulse.step.whiteLabelPro",
+            "title": "3. Preview White-Label Compliance Reports & Unlock Pro",
+            "description": "Export White-Label HTML/PDF briefings, native OASIS SARIF 2.1.0 for GitHub Code Scanning, and CI PR Gate templates ($29 Solo / $59 Team, one-time, 100% offline).\n[Export White-Label Report & SARIF (Pro)](command:devpulse.exportProBriefing)\n[Activate Offline Pro Key](command:devpulse.activateProLicense)\n[Upgrade to Pro ($29 Solo / $59 Team)](command:devpulse.upgradeToPro)",
+            "media": {
+              "markdown": "walkthrough/step3-pro.md"
+            },
+            "completionEvents": [
+              "onCommand:devpulse.exportProBriefing",
+              "onCommand:devpulse.activateProLicense",
+              "onCommand:devpulse.upgradeToPro"
+            ]
+          }
+        ]
       }
     ],
     "viewsContainers": {

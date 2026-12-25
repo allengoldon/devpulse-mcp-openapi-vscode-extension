@@ -196,6 +196,10 @@ function activate(context) {
         : (lastAudit.openApiSingle ? (lastAudit.openApiSingle.valid ? "Valid" : "Issues found") : "Not scanned");
 
       var items = [
+        createTreeItem("Getting Started (3-Step Guide)", "Open Walkthrough", "Interactive 3-step guide: Scan repo -> Generate MCP config -> White-Label Pro", {
+          command: "devpulse.openWalkthrough",
+          title: "Open 3-Step Getting Started Walkthrough"
+        }),
         createTreeItem("License Edition", lic.edition, "Click to activate or verify Gumroad Pro license", {
           command: "devpulse.activateProLicense",
           title: "Activate License"
@@ -630,6 +634,18 @@ function activate(context) {
     return { ok: true, url: url, opened: Boolean(opened) };
   }
 
+  async function cmdOpenWalkthrough() {
+    var walkthroughRef = "devpulse-labs.devpulse-mcp-openapi-guardian#devpulse.gettingStarted";
+    var executed = false;
+    if (vscode.commands && typeof vscode.commands.executeCommand === "function") {
+      await vscode.commands.executeCommand("workbench.action.openWalkthrough", walkthroughRef, false);
+      executed = true;
+    } else {
+      vscode.window.showInformationMessage("Open DevPulse Getting Started Walkthrough: " + walkthroughRef);
+    }
+    return { ok: true, walkthroughId: walkthroughRef, executed: executed };
+  }
+
   function showProWarningWithUpgrade(message) {
     var actionLabel = "Upgrade to Pro ($29/$59)";
     var p = vscode.window.showWarningMessage(message, actionLabel);
@@ -694,7 +710,7 @@ function activate(context) {
     var brand = {
       agencyName: agencyName,
       clientName: (explicitArg && explicitArg.clientName) || (rootDir ? path.basename(rootDir) : "Workspace"),
-      releaseTag: (explicitArg && explicitArg.releaseTag) || "v0.2.0",
+      releaseTag: (explicitArg && explicitArg.releaseTag) || "v0.2.1",
       accentColor: (explicitArg && explicitArg.accentColor) || "#2563EB"
     };
 
@@ -740,7 +756,8 @@ function activate(context) {
     vscode.commands.registerCommand("devpulse.runFullGuardianScan", cmdRunFullGuardianScan),
     vscode.commands.registerCommand("devpulse.activateProLicense", cmdActivateProLicense),
     vscode.commands.registerCommand("devpulse.exportProBriefing", cmdExportProBriefing),
-    vscode.commands.registerCommand("devpulse.upgradeToPro", cmdUpgradeToPro)
+    vscode.commands.registerCommand("devpulse.upgradeToPro", cmdUpgradeToPro),
+    vscode.commands.registerCommand("devpulse.openWalkthrough", cmdOpenWalkthrough)
   ];
 
   if (context && Array.isArray(context.subscriptions)) {
@@ -762,7 +779,8 @@ function activate(context) {
       runFullGuardianScan: cmdRunFullGuardianScan,
       activateProLicense: cmdActivateProLicense,
       exportProBriefing: cmdExportProBriefing,
-      upgradeToPro: cmdUpgradeToPro
+      upgradeToPro: cmdUpgradeToPro,
+      openWalkthrough: cmdOpenWalkthrough
     }
   };
 }
