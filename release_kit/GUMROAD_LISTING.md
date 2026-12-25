@@ -22,25 +22,29 @@
 
 ## 2. Primary English Sales Copy (`en` — Copy-Paste to Gumroad)
 
-**Wire 22+ Apify & `uvx` MCP servers, catch OpenAPI 3.x breaking changes in the Problems panel, grade CSP headers `A+`–`F`, and audit `llms.txt` / `robots.txt` / secret leaks — 100% locally inside VS Code, Cursor & Windsurf.**
+**Wire 23 live Apify & 11 zero-install `uvx` MCP servers, catch OpenAPI 3.x breaking changes and Dockerfile supply-chain bugs in your Problems panel, grade CSP headers `A+`–`F`, and export SARIF 2.1.0 + White-Label HTML/PDF briefings — 100% locally inside VS Code, Cursor & Windsurf.**
 
-Most developer governance tools scatter across 4 SaaS subscriptions, require uploading unreleased OpenAPI specs or `.env` files to third-party servers, or force you to hand-edit fragile JSON configs for every AI coding IDE.
+> **Preview Real White-Label Outputs (`Cmd/Ctrl+P` → PDF) Before Buying:** [DevSecOps & SOC 2 Dossier](https://allengoldon.github.io/previews/devsecops-compliance-dossier.html) · [AI GEO Agency Report](https://allengoldon.github.io/previews/ai-geo-agency-audit-report.html) · [AI FinOps CFO Dossier](https://allengoldon.github.io/previews/ai-finops-cfo-sla-dossier.html)  
+> **Technical Playbooks:** [GitHub Actions SARIF, OpenAPI & Dockerfile PR Gate Guide](https://allengoldon.github.io/guides/github-actions-sarif-openapi-dockerfile-pr-gate-guide.html) · [CISA KEV, SBOM & SOC 2 Playbook](https://allengoldon.github.io/guides/cisa-kev-sbom-soc2-compliance-playbook.html) · [llms.txt & AI Crawler GEO Guide](https://allengoldon.github.io/guides/llms-txt-geo-ai-search-agency-audit-guide.html)
 
-**DevPulse MCP, OpenAPI Diff & AI-Ready Workspace Guardian** is a **zero-dependency** (`0 node_modules`) extension + Pro Kit that runs strictly inside your IDE and local CI pipeline.
+Most developer governance tools scatter across 4 SaaS subscriptions (`$200+/mo`), require uploading unreleased OpenAPI specs, Dockerfiles, or `.env` files to third-party servers, or force you to hand-edit fragile JSON configs for every AI coding IDE.
 
-### What You Get Immediately
+**DevPulse MCP, OpenAPI Diff & AI-Ready Workspace Guardian (`v0.2.0`)** is a **zero-dependency** (`0 node_modules`, pure CommonJS) extension + Pro Kit that runs strictly inside your IDE and local CI pipeline.
+
+### What You Get Immediately (`v0.2.0`)
 1. **1-Click MCP Config Generator (`.vscode/mcp.json`, Cursor, Claude Desktop, Windsurf)**:
-   - Pre-wired with **22+ DevPulse Apify Hosted & `uvx` stdio MCP servers** (OpenAPI Monitor, CSP Headers & Tech Stack, `llms.txt` AI Audit, OSV CVE Supply Chain, LLM FinOps Pricing, SEC EDGAR, Federal Register, OpenFDA, OFAC KYB, Gov Tenders, and more).
+   - Pre-wired with **23 live Apify Hosted & 11 zero-install `uvx` stdio MCP servers** (`live-23`, `uvx-11`, `core-22`, `all-24`, `devtools-devsecops` incl. **Container Image OSV DockerHub** & **RDAP ASN/BGP**, `regulatory-compliance`, `market-research`).
    - Safe credential placeholders (`${input:apify-token}`, `${env:APIFY_TOKEN}`) — never commits raw keys.
 2. **OpenAPI 3.x / Swagger 2.0 Breaking-Change & Schema Diff Audit**:
    - Local `$ref` and `allOf` resolution across JSON & YAML specs.
    - Line-mapped **VS Code Diagnostics** in your Problems panel + Markdown migration brief.
-3. **CSP & HTTP Security Headers (`_headers` / `vercel.json`) `A+`–`F` Grader**:
-   - Audits `Content-Security-Policy`, HSTS, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, and `COOP/CORP` with copy-paste hardened fixes.
-4. **AI-Readiness (`llms.txt` & `robots.txt`) + Secret-Leak Scanner**:
-   - Checks `llms.txt` structure and `robots.txt` policies for 14 AI search & training crawlers (`OAI-SearchBot`, `PerplexityBot`, `Claude-SearchBot`, `GPTBot`, `ClaudeBot`) plus local secret-leak scanning.
-5. **Pro Kit Unlocks (`$29` Solo / `$59` Team 5-Seat)**:
-   - White-Label HTML & Markdown Guardian Briefings, SARIF 2.1.0 security reports, GitHub Actions workflow templates, and 100% offline FNV-1a license verification (`DEVP-PRO-XXXX-XXXX-CCCC`).
+3. **Offline Dockerfile Supply-Chain Hygiene Audit (`NEW in v0.2.0`)**:
+   - Scans `Dockerfile`, `Dockerfile.*`, and `*.dockerfile` locally across 6 DevSecOps rules (`DOCKER-UNPINNED-IMAGE`, `DOCKER-ROOT-USER`, `DOCKER-PIPE-TO-SHELL`, `DOCKER-HARDCODED-SECRET`, `DOCKER-ADD-REMOTE-URL`, `DOCKER-CHMOD-777`) with `# devpulse-ignore` support and native **SARIF 2.1.0** output.
+4. **CSP & HTTP Security Headers (`_headers` / `vercel.json`) `A+`–`F` Grader + AI-Readiness & Secret-Leak Scanner**:
+   - Grades 7 HTTP security header categories with hardened fixes, validates `llms.txt` & 14 AI crawlers in `robots.txt`, and catches embedded tokens/keys offline.
+5. **Pro Kit Unlocks (`$29` Solo / `$59` Team 5-Seat · One-Time, `$0/mo`)**:
+   - White-Label HTML & Markdown Guardian Briefings, native **OASIS SARIF 2.1.0** export for GitHub Code Scanning, GitHub Actions `allengoldon/devpulse-ai-ready-pr-gate@v1` workflow templates, and 100% offline FNV-1a license verification (`DEVP-PRO-XXXX-XXXX-CCCC`).
+   - **Save 60%+ With All-Access Bundle (`$99/$149`):** [DevPulse All-Access Bundle](https://havsoul.gumroad.com/l/devpulse-all-access-bundle)
 
 ---
 
