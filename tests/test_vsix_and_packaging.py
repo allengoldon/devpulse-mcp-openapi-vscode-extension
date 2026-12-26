@@ -20,7 +20,6 @@ if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
 import build_dist  # noqa: E402
-import generate_license_batch  # noqa: E402
 
 
 class TestDevPulseVsCodeExtensionAndPackaging(unittest.TestCase):
@@ -106,31 +105,48 @@ class TestDevPulseVsCodeExtensionAndPackaging(unittest.TestCase):
                 self.assertNotIn("creem", txt.lower())
                 self.assertNotIn("openapi-payload-diff-inspector-pro", txt)
 
-    def test_offline_license_batch_parity_with_js(self) -> None:
-        solo_keys = generate_license_batch.generate_batch(5, prefix="SOLO")
-        team_keys = generate_license_batch.generate_batch(5, prefix="TEAM")
-        for k in solo_keys + team_keys:
-            self.assertTrue(generate_license_batch.verify_key(k))
+    def test_offline_license_validation_and_public_repo_hygiene(self) -> None:
+        # Turnkey license batch generator and private key pools must NOT reside in the public repo
+        self.assertFalse((SCRIPTS_DIR / "generate_license_batch.py").exists())
+        self.assertFalse((PROJECT_ROOT / ".local_keys").exists())
+        listing_txt = (RELEASE_DIR / "GUMROAD_LISTING.md").read_text(encoding="utf-8")
+        self.assertNotIn("generate_license_batch.py", listing_txt)
 
+        # Verify offline JS license validator directly (accepts valid checksum, rejects tampered/malformed)
         runtime_kind, base_cmd = build_dist.detect_js_runtime()
-        keys_json = json.dumps(solo_keys + team_keys)
         if runtime_kind == "node":
             js_code = (
-                f"const A=require('./src/analyzer');const ks={keys_json};"
-                "for(const k of ks){const r=A.validateLicenseKey(k);if(!r.valid)throw new Error(k);}"
-                "console.log('PARITY_OK');"
+                "const A=require('./src/analyzer');"
+                "for (const [s1,s2] of [['SOLO','2026'],['TEAM','8899']]) {"
+                "  const c=A.computeOfflineLicenseChecksum(s1,s2);"
+                "  const k=`DEVP-PRO-${s1}-${s2}-${c}`;"
+                "  if(!A.validateLicenseKey(k).valid) throw new Error('valid failed: '+k);"
+                "  const bad=`DEVP-PRO-${s1}-${s2}-${c==='FFFF'?'0000':'FFFF'}`;"
+                "  if(A.validateLicenseKey(bad).valid) throw new Error('tampered accepted: '+bad);"
+                "}"
+                "if(A.validateLicenseKey('INVALID-KEY').valid) throw new Error('invalid accepted');"
+                "console.log('LICENSE_VALIDATOR_OK');"
             )
             cmd = base_cmd + ["-e", js_code]
         else:
             js_code = (
-                f"load('src/analyzer.js');var ks={keys_json};"
-                "for(var i=0;i<ks.length;i++){var r=globalThis.DevPulseAnalyzer.validateLicenseKey(ks[i]);if(!r.valid)throw new Error(ks[i]);}"
-                "print('PARITY_OK');"
+                "load('src/analyzer.js');"
+                "var pairs=[['SOLO','2026'],['TEAM','8899']];"
+                "for(var i=0;i<pairs.length;i++){"
+                "  var s1=pairs[i][0], s2=pairs[i][1];"
+                "  var c=globalThis.DevPulseAnalyzer.computeOfflineLicenseChecksum(s1,s2);"
+                "  var k='DEVP-PRO-'+s1+'-'+s2+'-'+c;"
+                "  if(!globalThis.DevPulseAnalyzer.validateLicenseKey(k).valid) throw new Error(k);"
+                "  var bad='DEVP-PRO-'+s1+'-'+s2+'-'+(c==='FFFF'?'0000':'FFFF');"
+                "  if(globalThis.DevPulseAnalyzer.validateLicenseKey(bad).valid) throw new Error(bad);"
+                "}"
+                "if(globalThis.DevPulseAnalyzer.validateLicenseKey('INVALID-KEY').valid) throw new Error('bad');"
+                "print('LICENSE_VALIDATOR_OK');"
             )
             cmd = base_cmd + ["-e", js_code]
 
         proc = subprocess.run(cmd, cwd=str(PROJECT_ROOT), capture_output=True, text=True, check=True)
-        self.assertIn("PARITY_OK", proc.stdout)
+        self.assertIn("LICENSE_VALIDATOR_OK", proc.stdout)
 
     def test_deterministic_vsix_opc_and_gumroad_bundle_packaging(self) -> None:
         m1 = build_dist.build_all()
@@ -199,6 +215,78 @@ class TestDevPulseVsCodeExtensionAndPackaging(unittest.TestCase):
         sums_text = (DIST_DIR / "SHA256SUMS.txt").read_text(encoding="utf-8")
         self.assertIn(m1["vsix_sha256"], sums_text)
         self.assertIn(m1["bundle_sha256"], sums_text)
+
+        # Verify strict public vs. private release asset separation
+        public_sums_path = DIST_DIR / "SHA256SUMS.public.txt"
+        self.assertTrue(public_sums_path.is_file())
+        public_sums_lines = [ln.strip() for ln in public_sums_path.read_text(encoding="utf-8").splitlines() if ln.strip()]
+        self.assertEqual(public_sums_lines, [f"{m1['vsix_sha256']}  {m1['vsix_file']}"])
+        self.assertNotIn("pro-kit", public_sums_path.read_text(encoding="utf-8").lower())
+        self.assertNotIn("gumroad", public_sums_path.read_text(encoding="utf-8").lower())
+
+        self.assertEqual(
+            m1["public_release_assets"],
+            [f"dist/{m1['vsix_file']}", "dist/SHA256SUMS.public.txt"],
+        )
+        self.assertIn(f"dist/{m1['bundle_file']}", m1["private_gumroad_assets"])
+        self.assertIn("release_kit/GUMROAD_LISTING.md", m1["private_gumroad_assets"])
+
+    def test_public_release_asset_guard_cli_and_leak_blocking(self) -> None:
+        m = build_dist.build_all()
+        vsix_path = DIST_DIR / m["vsix_file"]
+        bundle_path = DIST_DIR / m["bundle_file"]
+        public_sums_path = DIST_DIR / "SHA256SUMS.public.txt"
+        full_sums_path = DIST_DIR / "SHA256SUMS.txt"
+        listing_path = RELEASE_DIR / "GUMROAD_LISTING.md"
+
+        # 1. Clean CLI check passes and emits strictly public assets
+        proc_ok = subprocess.run(
+            [sys.executable, "-B", str(SCRIPTS_DIR / "build_dist.py"), "--public-release-assets"],
+            cwd=str(PROJECT_ROOT),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(proc_ok.returncode, 0, msg=proc_ok.stderr)
+        payload = json.loads(proc_ok.stdout)
+        self.assertEqual(payload["status"], "PASS")
+        pub_assets = payload["public_github_release"]["public_release_assets"]
+        self.assertEqual(len(pub_assets), 2)
+        self.assertTrue(any(p.endswith(".vsix") for p in pub_assets))
+        self.assertTrue(any(p.endswith("SHA256SUMS.public.txt") for p in pub_assets))
+        for p in pub_assets:
+            self.assertNotIn("pro-kit", p.lower())
+            self.assertNotIn("gumroad", p.lower())
+
+        # 2. Leak attempts MUST raise ValueError in Python API and exit non-zero via CLI
+        with self.assertRaises(ValueError):
+            build_dist.validate_public_release_assets([vsix_path, bundle_path, public_sums_path])
+        with self.assertRaises(ValueError):
+            build_dist.validate_public_release_assets([vsix_path, listing_path, public_sums_path])
+        with self.assertRaises(ValueError):
+            # Full SHA256SUMS.txt mentions pro-kit & ../assets/ -> MUST be rejected!
+            build_dist.validate_public_release_assets([vsix_path, full_sums_path])
+
+        proc_blocked = subprocess.run(
+            [
+                sys.executable,
+                "-B",
+                str(SCRIPTS_DIR / "build_dist.py"),
+                "--public-release-assets",
+                "--check-asset",
+                str(vsix_path),
+                "--check-asset",
+                str(bundle_path),
+                "--check-asset",
+                str(public_sums_path),
+            ],
+            cwd=str(PROJECT_ROOT),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertNotEqual(proc_blocked.returncode, 0)
+        self.assertIn("pro-kit", proc_blocked.stderr.lower())
 
 
 if __name__ == "__main__":

@@ -42,5 +42,6 @@ npx --yes @vscode/vsce publish --packagePath dist/devpulse-mcp-openapi-guardian-
 ## 30 秒收尾自查
 
 - [ ] 在 Cursor / VS Code 商店搜索 `DevPulse MCP` 确认图标与 3 步 Getting Started Walkthrough 正常展示；
-- [ ] 在 Gumroad `#17` 商品页替换最新 `dist/devpulse-mcp-openapi-guardian-pro-kit-v0.2.1.zip`（SHA-256 见 `dist/SHA256SUMS.txt`）；
+- [ ] 在 Gumroad `#17` 商品页替换最新 `dist/devpulse-mcp-openapi-guardian-pro-kit-v0.2.1.zip`（SHA-256 见本地私有 `dist/SHA256SUMS.txt`）；
+- [ ] 核对 GitHub Release 仅挂载免费 `.vsix` 与纯 VSIX 校验 `SHA256SUMS.txt`（由 `dist/SHA256SUMS.public.txt` 生成，严禁上传 `pro-kit` ZIP 或 `GUMROAD_LISTING.md`）；
 - [ ] 两个 PAT 仅存终端临时环境变量，**切勿写入仓库文件**。

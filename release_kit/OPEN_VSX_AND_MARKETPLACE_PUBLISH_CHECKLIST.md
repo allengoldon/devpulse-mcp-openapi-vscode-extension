@@ -11,12 +11,14 @@ From `devpulse-mcp-openapi-vscode-extension/`:
 ```bash
 python3 -B scripts/build_dist.py --preflight
 python3 -B scripts/build_dist.py
+python3 -B scripts/build_dist.py --public-release-assets
 python3 -B -m unittest discover -s tests -t tests -v
 ```
 
 Confirm:
 - `dist/devpulse-mcp-openapi-guardian-0.2.1.vsix` is built cleanly (`0` external `node_modules`).
-- `dist/SHA256SUMS.txt` matches `.vsix` and Pro Kit `.zip`.
+- `dist/SHA256SUMS.public.txt` contains ONLY the `.vsix` SHA-256 (published to GitHub Release as `SHA256SUMS.txt`); never attach `pro-kit` ZIPs or `GUMROAD_LISTING.md` to public GitHub Releases.
+- `dist/SHA256SUMS.txt` (local private manifest) matches `.vsix` and Gumroad `#17` Pro Kit `.zip`.
 - `package.json` `homepage` and `repository.url` both point to `https://github.com/allengoldon/devpulse-mcp-openapi-vscode-extension`.
 
 ---
@@ -68,4 +70,4 @@ npx --yes @vscode/vsce publish \
 
 ## 4. Post-Publish Checks
 - Install from Marketplace / Open VSX inside VS Code / Cursor / Windsurf and verify the 3-step Getting Started Walkthrough opens cleanly and **`DevPulse: Upgrade to Pro ($29 Solo / $59 Team)`** opens `https://havsoul.gumroad.com/l/devpulse-mcp-openapi-guardian-pro`.
-- Confirm GitHub Release `v0.2.1` at `https://github.com/allengoldon/devpulse-mcp-openapi-vscode-extension/releases` hosts both `devpulse-mcp-openapi-guardian-0.2.1.vsix` and `dist/SHA256SUMS.txt`.
+- Confirm GitHub Release `v0.2.1` at `https://github.com/allengoldon/devpulse-mcp-openapi-vscode-extension/releases` hosts ONLY `devpulse-mcp-openapi-guardian-0.2.1.vsix` and the VSIX-only `SHA256SUMS.txt` (staged from `dist/SHA256SUMS.public.txt`; `0` paid Pro Kit ZIPs or `GUMROAD_LISTING.md`).

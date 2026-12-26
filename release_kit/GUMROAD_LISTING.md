@@ -56,11 +56,9 @@ Most developer governance tools scatter across 4 SaaS subscriptions (`$200+/mo`)
 
 ---
 
-## 4. Operator Setup: Generating Offline License Keys
+## 4. Offline License Activation & Checksum Verification
 
-> Never commit `.local_keys/` to git.
-
-```bash
-python3 -B scripts/generate_license_batch.py --count 200 --prefix SOLO --out .local_keys/gumroad_solo_200.txt
-python3 -B scripts/generate_license_batch.py --count 100 --prefix TEAM --out .local_keys/gumroad_team_100.txt
-```
+1. Verify your downloaded VSIX integrity locally against `SHA256SUMS.txt` (`shasum -a 256 -c SHA256SUMS.txt`).
+2. Install `devpulse-mcp-openapi-guardian-0.2.1.vsix` in VS Code, Cursor, or Windsurf.
+3. Open the Command Palette (`Cmd+Shift+P` / `Ctrl+Shift+P`), run **`DevPulse: Activate / Verify Gumroad Pro License`**, and paste the offline key (`DEVP-PRO-XXXX-XXXX-CCCC`) from your Gumroad receipt.
+4. All license validation runs 100% locally via offline FNV-1a checksum with zero network callbacks.

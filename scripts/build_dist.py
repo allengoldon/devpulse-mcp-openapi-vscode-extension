@@ -15,7 +15,7 @@ import sys
 import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Sequence, Tuple
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 SCRIPTS_DIR = ROOT_DIR / "scripts"
@@ -65,6 +65,19 @@ FORBIDDEN_README_TOKENS = (
     "/guides/cisa-kev-sbom-soc2-checklist",
     "/guides/llms-txt-geo-audit-checklist",
 )
+
+PUBLIC_RELEASE_FORBIDDEN_TOKENS = (
+    "pro-kit",
+    "gumroad_listing",
+    "gumroad",
+    ".local_keys",
+    "generate_license_batch",
+    "license_key",
+    "keys.txt",
+    "keys.csv",
+)
+
+SHA256_LINE_RE = re.compile(r"^([0-9a-f]{64})  (.+)$")
 
 
 def read_png_dimensions(path: Path) -> Tuple[int, int]:
@@ -282,6 +295,12 @@ def run_marketplace_preflight(pkg: Dict[str, Any] | None = None) -> Dict[str, An
         if expected_vsix not in doc_txt:
             errors.append(f"{rel_doc} does not reference {expected_vsix}")
 
+    # 8. Public repository hygiene (no turnkey license keygen or local key pools tracked/present)
+    if (ROOT_DIR / "scripts" / "generate_license_batch.py").exists():
+        errors.append("Turnkey license generator scripts/generate_license_batch.py must not live inside public repo")
+    if (ROOT_DIR / ".local_keys").exists():
+        errors.append("Private key pool directory .local_keys/ must not exist inside public repo")
+
     if errors:
         raise ValueError("Marketplace preflight failed:\n- " + "\n- ".join(errors))
 
@@ -293,6 +312,135 @@ def run_marketplace_preflight(pkg: Dict[str, Any] | None = None) -> Dict[str, An
         "keywords_count": len(keywords),
         "walkthrough_steps": len(walkthroughs[0]["steps"]),
         "gallery_banner": banner,
+    }
+
+
+def validate_public_release_assets(
+    asset_paths: Sequence[str | Path],
+    *,
+    expected_vsix_name: str | None = None,
+) -> Dict[str, Any]:
+    """Fail-closed guard ensuring public GitHub Releases only ship free .vsix + VSIX-only SHA256SUMS."""
+    if not asset_paths:
+        raise ValueError("Public release asset list cannot be empty")
+
+    resolved: List[Path] = [Path(p) for p in asset_paths]
+    errors: List[str] = []
+    vsix_assets: List[Path] = []
+    checksum_assets: List[Path] = []
+
+    for path in resolved:
+        raw_str = str(path).replace("\\", "/")
+        low = raw_str.lower()
+        name = path.name
+        name_low = name.lower()
+
+        for bad_tok in PUBLIC_RELEASE_FORBIDDEN_TOKENS:
+            if bad_tok in low:
+                errors.append(f"Blocked paid/private asset from public release ({bad_tok!r}): {raw_str}")
+
+        if name_low.endswith(".zip"):
+            errors.append(f"ZIP archives are forbidden in public GitHub Releases: {raw_str}")
+            continue
+        if name_low.endswith(".md"):
+            errors.append(f"Markdown listing/guide files are forbidden as public GitHub Release assets: {raw_str}")
+            continue
+
+        if name_low.endswith(".vsix"):
+            vsix_assets.append(path)
+        elif name in ("SHA256SUMS.public.txt", "SHA256SUMS.txt"):
+            checksum_assets.append(path)
+        else:
+            errors.append(f"Unexpected asset type for public GitHub Release: {raw_str}")
+
+    if len(vsix_assets) != 1:
+        errors.append(f"Public GitHub Release must include exactly 1 .vsix asset, got {len(vsix_assets)}")
+    if len(checksum_assets) != 1:
+        errors.append(f"Public GitHub Release must include exactly 1 public SHA256SUMS file, got {len(checksum_assets)}")
+
+    if not errors:
+        vsix_path = vsix_assets[0]
+        checksum_path = checksum_assets[0]
+        if expected_vsix_name and vsix_path.name != expected_vsix_name:
+            errors.append(f"Expected VSIX asset {expected_vsix_name}, got {vsix_path.name}")
+        if not vsix_path.is_file() or vsix_path.stat().st_size == 0:
+            errors.append(f"Missing or empty VSIX asset: {vsix_path}")
+        if not checksum_path.is_file() or checksum_path.stat().st_size == 0:
+            errors.append(f"Missing or empty public checksum asset: {checksum_path}")
+
+        if not errors:
+            actual_vsix_sha = hashlib.sha256(vsix_path.read_bytes()).hexdigest()
+            lines = [ln.strip() for ln in checksum_path.read_text(encoding="utf-8").splitlines() if ln.strip()]
+            if len(lines) != 1:
+                errors.append(
+                    f"Public checksum file {checksum_path.name} must contain exactly 1 VSIX-only line, got {len(lines)}"
+                )
+            for ln in lines:
+                ln_low = ln.lower()
+                for bad_tok in PUBLIC_RELEASE_FORBIDDEN_TOKENS:
+                    if bad_tok in ln_low:
+                        errors.append(f"Public checksum file leaks forbidden reference ({bad_tok!r}): {ln}")
+                if ".zip" in ln_low or "../" in ln_low:
+                    errors.append(f"Public checksum file must not reference archives or relative repo paths: {ln}")
+                m = SHA256_LINE_RE.match(ln)
+                if not m:
+                    errors.append(f"Malformed SHA-256 line in {checksum_path.name}: {ln}")
+                else:
+                    digest, target_name = m.group(1), m.group(2)
+                    if target_name != vsix_path.name:
+                        errors.append(f"Public checksum targets {target_name!r}, expected {vsix_path.name!r}")
+                    if digest != actual_vsix_sha:
+                        errors.append(f"Public checksum digest {digest} != actual VSIX SHA-256 {actual_vsix_sha}")
+
+    if errors:
+        raise ValueError("Public release asset guard blocked potential revenue leak:\n- " + "\n- ".join(errors))
+
+    vsix_path = vsix_assets[0]
+    checksum_path = checksum_assets[0]
+    return {
+        "status": "PASS",
+        "vsix_asset": str(vsix_path),
+        "vsix_name": vsix_path.name,
+        "vsix_sha256": hashlib.sha256(vsix_path.read_bytes()).hexdigest(),
+        "checksum_asset": str(checksum_path),
+        "github_release_checksum_name": "SHA256SUMS.txt",
+        "public_release_assets": [str(vsix_path), str(checksum_path)],
+    }
+
+
+def get_release_asset_manifests(
+    pkg: Dict[str, Any] | None = None,
+    *,
+    override_public_assets: Sequence[str | Path] | None = None,
+) -> Dict[str, Any]:
+    """Return strictly separated public GitHub Release vs. private Gumroad upload manifests."""
+    pkg = pkg or validate_package_json()
+    name = str(pkg["name"])
+    version = str(pkg["version"])
+    vsix_name = f"{name}-{version}.vsix"
+    bundle_name = f"{name}-pro-kit-v{version}.zip"
+
+    public_candidates: Sequence[str | Path] = (
+        override_public_assets
+        if override_public_assets is not None
+        else (DIST_DIR / vsix_name, DIST_DIR / "SHA256SUMS.public.txt")
+    )
+    public_verified = validate_public_release_assets(public_candidates, expected_vsix_name=vsix_name)
+
+    private_gumroad_assets = [
+        str(DIST_DIR / bundle_name),
+        str(ROOT_DIR / "release_kit" / "GUMROAD_LISTING.md"),
+        str(DIST_DIR / "SHA256SUMS.txt"),
+    ]
+    return {
+        "schema": "DEVPULSE_RELEASE_ASSET_SPLIT_V1",
+        "status": "PASS",
+        "version": version,
+        "public_github_release": public_verified,
+        "private_gumroad_only": {
+            "warning": "NEVER upload these assets to public GitHub Releases; upload exclusively to Gumroad #17.",
+            "assets": private_gumroad_assets,
+        },
     }
 
 
@@ -527,8 +675,16 @@ def build_all() -> Dict[str, Any]:
     sums_path = DIST_DIR / "SHA256SUMS.txt"
     sums_path.write_text("\n".join(sums_lines) + "\n", encoding="utf-8")
 
+    # Public GitHub Release checksum file: strictly VSIX-only (zero paid Pro Kit references)
+    public_sums_path = DIST_DIR / "SHA256SUMS.public.txt"
+    public_sums_path.write_text(f"{vsix_sha256}  {vsix_name}\n", encoding="utf-8")
+    public_guard = validate_public_release_assets(
+        [vsix_path, public_sums_path],
+        expected_vsix_name=vsix_name,
+    )
+
     manifest = {
-        "schema": "DEVPULSE_VSIX_DIST_MANIFEST_V1",
+        "schema": "DEVPULSE_VSIX_DIST_MANIFEST_V2",
         "name": name,
         "publisher": pkg["publisher"],
         "version": version,
@@ -538,10 +694,21 @@ def build_all() -> Dict[str, Any]:
         "vsix_sha256": vsix_sha256,
         "vsix_size_bytes": len(vsix_bytes),
         "vsix_files": vsix_manifest_files,
+        "public_sha256sums_file": public_sums_path.name,
+        "public_release_assets": [
+            f"dist/{vsix_name}",
+            f"dist/{public_sums_path.name}",
+        ],
+        "public_release_guard": public_guard["status"],
         "bundle_file": bundle_name,
         "bundle_sha256": bundle_sha256,
         "bundle_size_bytes": len(bundle_bytes),
         "bundle_files": bundle_manifest_files,
+        "private_gumroad_assets": [
+            f"dist/{bundle_name}",
+            "release_kit/GUMROAD_LISTING.md",
+            "dist/SHA256SUMS.txt",
+        ],
         "assets": {
             "icon_128x128": list(icon_dims),
             "cover_1280x720": list(cover_dims),
@@ -555,6 +722,17 @@ def build_all() -> Dict[str, Any]:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Build & preflight-validate DevPulse VS Code Extension VSIX + Pro Kit")
     parser.add_argument("--preflight", action="store_true", help="Run Open VSX & VS Marketplace preflight checks only")
+    parser.add_argument(
+        "--public-release-assets",
+        action="store_true",
+        help="Validate and emit ONLY safe public GitHub Release assets (.vsix + SHA256SUMS.public.txt)",
+    )
+    parser.add_argument(
+        "--check-asset",
+        action="append",
+        default=None,
+        help="Optional candidate asset path(s) to validate under --public-release-assets (fails if any paid asset leaks)",
+    )
     args = parser.parse_args()
 
     if args.preflight:
@@ -562,11 +740,20 @@ def main() -> int:
         print(json.dumps(report, indent=2))
         return 0
 
+    if args.public_release_assets:
+        try:
+            report = get_release_asset_manifests(override_public_assets=args.check_asset)
+        except ValueError as exc:
+            print(str(exc), file=sys.stderr)
+            return 1
+        print(json.dumps(report, indent=2))
+        return 0
+
     manifest = build_all()
     print(
         f"Built {manifest['vsix_file']} ({manifest['vsix_size_bytes']} B, sha256={manifest['vsix_sha256'][:12]}...) "
         f"+ {manifest['bundle_file']} ({manifest['bundle_size_bytes']} B, sha256={manifest['bundle_sha256'][:12]}...) "
-        f"[preflight={manifest['marketplace_preflight']['status']}]"
+        f"[preflight={manifest['marketplace_preflight']['status']} public_guard={manifest['public_release_guard']}]"
     )
     return 0
 
